@@ -151,7 +151,7 @@ public class Robot {
         if (shotController.state == ShotController.State.BLOCKER_OPEN) {
             intake.blockerOpen = true;
         } else if (shotController.state == ShotController.State.SHOOTING) {
-            intake.blockerOpen = false;
+            intake.blockerOpen = true;
             intake.state = Intake.State.SHOOT;
         }
         else {
