@@ -49,7 +49,7 @@ public class Robot {
     public Alliance alliance = Alliance.RED;
     HubManager hubManager;
     Drivetrain drivetrain;
-    Butterfly butterfly;
+    // Butterfly butterfly;
     Intake intake;
     FlowerArm flowerArm;
     public Turret turret;
@@ -82,12 +82,14 @@ public class Robot {
         follower = Constants.create(hardwareMap);
 
         drivetrain = new Drivetrain(hardwareMap, follower);
-        butterfly = new Butterfly(hardwareMap);
+        //butterfly = new Butterfly(hardwareMap);
         intake = new Intake(hardwareMap);
         flowerArm = new FlowerArm(hardwareMap);
         turret = new Turret(hardwareMap);
         shooter = new Shooter(hardwareMap);
-        subsystems = new ArrayList<>(Arrays.asList(drivetrain, butterfly, intake, flowerArm, turret, shooter));
+        subsystems = new ArrayList<>(Arrays.asList(drivetrain,
+                //butterfly,
+                intake, flowerArm, turret, shooter));
 
         hiveTracker = new HiveTracker();
         shotSolver = new ShotSolver(this);
@@ -144,11 +146,23 @@ public class Robot {
     // Either left trigger runs the intake roller and transfer. The transfer also runs while
     // the ShotController is SHOOTING, and the blocker opens for BLOCKER_OPEN and SHOOTING.
     private void runIntake() {
-        intake.intakeOn = controls.intake();
-        intake.transferOn = controls.intake()
-                || shotController.state == ShotController.State.SHOOTING;
-        intake.blockerOpen = shotController.state == ShotController.State.BLOCKER_OPEN ||
-                             shotController.state == ShotController.State.SHOOTING;
+        intake.state = Intake.State.OFF;
+
+        if (shotController.state == ShotController.State.BLOCKER_OPEN) {
+            intake.blockerOpen = true;
+        } else if (shotController.state == ShotController.State.SHOOTING) {
+            intake.blockerOpen = false;
+            intake.state = Intake.State.SHOOT;
+        }
+        else {
+            intake.blockerOpen = false;
+            if (controls.intake())
+                intake.state = Intake.State.INTAKE;
+            else if (controls.intakeReverse())
+                intake.state = Intake.State.REVERSE;
+        }
+
+
         intake.update();
     }
 
@@ -160,6 +174,7 @@ public class Robot {
     }
 
     void updateTelemetry() {
+        shotController.addTelemetry(telemetry);
         for (Subsystem subsystem : subsystems) {
             subsystem.addTelemetry(telemetry);
         }

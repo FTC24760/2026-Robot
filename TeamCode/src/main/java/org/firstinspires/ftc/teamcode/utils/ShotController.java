@@ -112,6 +112,6 @@ public class ShotController {
     }
 
     public void addTelemetry(Telemetry telemetry) {
-
+        telemetry.addData("State", state);
     }
 }

@@ -59,7 +59,8 @@ public class Controls {
                                    operator.right_trigger > TRIGGER_THRESHOLD;}
     public boolean intake() {return driver.left_trigger > TRIGGER_THRESHOLD ||
                                     operator.left_trigger > TRIGGER_THRESHOLD;}
-
+    public boolean intakeReverse() {return driver.left_bumper ||
+                                           operator.left_bumper;}
     public Controls(OpMode opMode) {
         driver = opMode.gamepad1;
         operator = opMode.gamepad2;
