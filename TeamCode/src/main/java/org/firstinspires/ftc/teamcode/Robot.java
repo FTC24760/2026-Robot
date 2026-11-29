@@ -57,6 +57,7 @@ import java.util.List;
  */
 public class Robot {
     public final Drivetrain drivetrain;
+    private final Butterfly butterfly;
     public final Intake intake;
     public final Turret turret;
     public final Shooter shooter;
@@ -97,6 +98,8 @@ public class Robot {
     // TeleOp shooting zone and the "ready to fire" signal.
     private ShootZone zone;
     private boolean wasReady;
+    // TeleOp: the pods are down and tank drive is running.
+    private boolean inTank;
     /** Feed in timed push/retract pulses while shooting. Operator X in teleop. */
     public boolean pulseShoot = true;
     private double pulseStartS = -1;
@@ -131,8 +134,10 @@ public class Robot {
         zone = new ShootZone(opMode.gamepad1, opMode.gamepad2);
         aim = new AimController(drivetrain, shooter, hood, turret);
 
+        butterfly = new Butterfly(opMode.hardwareMap);
+
         subsystems = new ArrayList<>(
-                Arrays.asList(drivetrain, intake, turret, shooter, flowerArm, hood));
+                Arrays.asList(drivetrain, intake, turret, shooter, flowerArm, hood, butterfly));
     }
 
     /**
@@ -589,6 +594,22 @@ public class Robot {
             resetPose();
         }
 
+        // Butterfly tank drive while the driver holds the right stick Y; mecanum otherwise.
+        boolean tank = butterfly.isAvailable() && controls.butterflyEngage();
+        if (tank) {
+            if (!inTank) {
+                butterfly.setDown();
+                drivetrain.resetTankHeading();
+                inTank = true;
+            }
+            drivetrain.driveTank(controls.forward(), controls.strafe(),
+                    controls.tankFacingAway());
+            return;
+        }
+        if (inTank) {
+            butterfly.setUp();
+            inTank = false;
+        }
         drivetrain.driveFieldCentric(controls.forward(), controls.strafe(), controls.rotate());
     }
 

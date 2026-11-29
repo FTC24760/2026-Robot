@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.controls;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.constants.ButterflyConstants;
 import org.firstinspires.ftc.teamcode.constants.RobotConstants;
 import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
 
@@ -10,6 +11,9 @@ import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
  * Right trigger: press to start/cancel shooting. Right bumper: hold intake.
  * Left bumper: hold outtake (takes priority). Y: toggle flower arm.
  * Left stick drives; right stick X rotates. D-pad left stops shooter. Up/down adjusts RPM by 50 per press.
+ * Right stick Y held up or down (past ButterflyConstants.ENGAGE_THRESHOLD): butterfly pods
+ * down and tank drive; up faces the left stick, down faces away from it. Releasing it
+ * returns to mecanum.
  * D-pad right flips the up CELL when the camera cannot tell. Create/Back resets pose. Turret aiming uses gamepad 2 right stick X.
  */
 public class DriverControls {
@@ -70,6 +74,16 @@ public class DriverControls {
     /** True for one loop each time Create (PS5) / Back is pressed. */
     public boolean resetPose() {
         return resetPosePressed;
+    }
+
+    /** Right stick Y pushed up or down: pods down, tank drive. */
+    public boolean butterflyEngage() {
+        return Math.abs(driver().right_stick_y) > ButterflyConstants.ENGAGE_THRESHOLD;
+    }
+
+    /** True while the right stick is pushed down: face away from the left stick. */
+    public boolean tankFacingAway() {
+        return driver().right_stick_y > 0;
     }
 
     // ---- Everyday controls ----

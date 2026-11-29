@@ -76,6 +76,14 @@ What `TeleOp: Red` / `TeleOp: Blue` (`MatchTeleOp`, `Robot.update`) do. Numbers 
 - **Loaded:** there is no ball sensor. After a shot that fed balls the zone is disarmed (no pre-spin, not ready) until the intake has run `REARM_INTAKE_S` or the robot leaves the zone.
 - The shoot trigger works whether or not the robot is ready, inside the zone or out.
 
+### Drive and butterfly tank mode
+
+- **Default:** field-centric mecanum from the driver's left stick (move) and right stick X (turn).
+- **Tank mode:** while the driver holds the right stick Y past `ENGAGE_THRESHOLD` (0.8), up or down, the butterfly pods go down and the robot drives as a tank: it turns to face the left stick direction (right stick up) or directly away from it and drives backward (right stick down), using Pedro's tuned heading controller. Forward speed is the stick's component along the robot's heading, so it slows while turning. With the left stick released the heading is held. Releasing the right stick raises the pods and returns to mecanum.
+- **Settings:** `ButterflyConstants` (`ENABLED`, servo names `leftButterfly` / `rightButterfly`, up/down positions, `TANK_STICK_DEADBAND`, `TANK_TURN_SCALE`). Check the positions with `Test: Butterfly Servos`.
+- **Auto:** the pods are raised when the robot is built and when it stops, so auto (which strafes) always has them up. If the servos are not in the robot configuration, tank mode never engages and the TeleOp starts normally.
+- The pods and tank drive were first on `claudiddivy`; they were removed from the competition branch on Nov 21 ("Codex Simplification") and are ported back here.
+
 ### Intake
 
 Priority, highest first: reverse (left bumper, either pad) > pulse feeding while shooting > feeding > hold while a shot spins up > intake (driver left trigger, operator right bumper) > off. Y (either pad) raises and lowers the FLOWER arm.
@@ -96,6 +104,7 @@ Priority, highest first: reverse (left bumper, either pad) > pulse feeding while
 | Pulse feeding on/off | - | X |
 | Manual turret | - | right stick X |
 | Reset pose | Create / Back | - |
+| Butterfly tank mode (hold) | right stick Y up / down | - |
 
 ## Field and frame
 
