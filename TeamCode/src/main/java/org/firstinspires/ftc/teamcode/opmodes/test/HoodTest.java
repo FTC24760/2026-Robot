@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.test;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -12,6 +13,7 @@ import com.bylazar.configurables.annotations.Configurable;
  * A resets heading, right bumper inverts the butterflies.
  */
 @Configurable
+@Disabled
 @TeleOp(name = "Test: Hood", group = "Test")
 public class HoodTest extends OpMode {
     private Hood hood;

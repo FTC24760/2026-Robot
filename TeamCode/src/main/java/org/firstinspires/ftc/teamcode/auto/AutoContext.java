@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.constants.AutoConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.CellSide;
+import org.firstinspires.ftc.teamcode.utils.FieldPoses;
 import org.firstinspires.ftc.teamcode.utils.HiveSide;
 import org.firstinspires.ftc.teamcode.utils.ShotZoneGeometry;
 
@@ -42,9 +43,6 @@ public class AutoContext {
     // ShotController.shootPressed, which opens the blocker and feeds.
     public boolean shooting;
 
-    // True when the Limelight is configured and used to see which CELL is up.
-    public boolean hasCamera;
-
     // Set when the route's own park drive starts; the reserve window then stays out of it.
     public boolean parkStarted;
 
@@ -69,8 +67,8 @@ public class AutoContext {
 
     /**
      * Record a finished shot. If BALLS_TO_TIP is set, assume the HIVE tips once that many
-     * balls have gone in, so the next shot goes to the other CELL even if the Limelight
-     * never saw it move.
+     * balls have gone in, so the next shot goes to the other CELL. This guess is the only
+     * way the auto follows a tip: it has no camera.
      */
     public void recordShot(int balls) {
         ballsSinceTip += balls;
@@ -106,17 +104,11 @@ public class AutoContext {
      * 10-2), so "our left" and "our right" stay the same for both alliances.
      */
     public Pose pose(double x, double y, double headingDeg) {
-        double h = Math.toRadians(headingDeg);
         if (x > AutoConstants.OWN_SIDE_MAX_X_IN - AutoConstants.OWN_SIDE_MARGIN_IN
                 && sideWarnings.size() < 5) {
             sideWarnings.add(String.format("x %.0f y %.0f", x, y));
         }
-        if (alliance != Alliance.BLUE) {
-            return new Pose(x, y, h);
-        }
-
-        double size = AutoConstants.FIELD_SIZE_IN;
-        return new Pose(size - x, size - y, h + Math.PI);
+        return FieldPoses.forAlliance(alliance, x, y, headingDeg);
     }
 
     /**

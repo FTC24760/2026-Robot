@@ -178,29 +178,25 @@ public final class Steps {
     /**
      * Wait for the partner to shoot first, if we took the SECOND slot on the init menu
      * (AutoSelection). Read when the step starts, so the menu value is the one used.
+     * Always the full delay: with no camera, a tip by the partner cannot be seen.
      */
     public static AutoStep startDelay() {
         return new AutoStep() {
             private double untilS;
-            private CellSide upAtStart;
 
             @Override
             public void start(AutoContext ctx) {
                 untilS = ctx.now() + AutoSelection.effectiveDelayS();
-                upAtStart = ctx.upSide;
             }
 
             @Override
             public boolean update(AutoContext ctx) {
-                // The up CELL changing means the partner's shots tipped the HIVE: go now.
-                boolean tipped = AutoConstants.END_DELAY_ON_TIP
-                        && AutoSelection.effectiveDelayS() > 0 && ctx.upSide != upAtStart;
-                return tipped || ctx.now() >= untilS;
+                return ctx.now() >= untilS;
             }
 
             @Override
             public String name() {
-                return "wait for partner (" + AutoSelection.effectiveDelayS() + " s or tip)";
+                return "wait for partner (" + AutoSelection.effectiveDelayS() + " s)";
             }
         };
     }
@@ -218,8 +214,8 @@ public final class Steps {
 
     /**
      * Do one thing if our LEFT CELL is up and another if our RIGHT one is (as our drivers
-     * see it). Decided when this step starts, from the latest Limelight view, the
-     * driver's choice, or the start default.
+     * see it). Decided when this step starts, from the driver's init choice or the start
+     * default, as changed by the BALLS_TO_TIP guess.
      */
     public static AutoStep byUpSide(AutoStep leftUp, AutoStep rightUp) {
         return when("by up CELL", ctx -> ctx.upSide == CellSide.LEFT, leftUp, rightUp);
@@ -288,7 +284,7 @@ public final class Steps {
      * then holds ctx.shooting, which AutoOpMode passes to ShotController as the shoot
      * button: blocker open, then the transfer feeds (ShotController SHOOTING).
      *
-     * If the HIVE tips part-way (the up CELL changes), feeding stops at once so no ball
+     * If the up CELL changes part-way (only the BALLS_TO_TIP guess changes it), feeding stops at once so no ball
      * goes into the CELL that is now facing down. Then:
      *   turret locked forward (AutoConstants.LOCK_TURRET_FORWARD): the step ends and sets
      *     ctx.shotInterrupted, so the routine can drive to the other CELL's spot and finish;

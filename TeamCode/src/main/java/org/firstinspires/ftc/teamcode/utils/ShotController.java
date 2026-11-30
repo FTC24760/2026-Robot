@@ -13,8 +13,10 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  * per loop. Robot.runIntake() reads {@link #state} to open the blocker and feed.
  *
  * Aim modes (automaticShot):
- *   true   turret and wheel speed come from ShotSolver, with angular-velocity feedforward
+ *   true   turret and wheel speed come from ShotSolver (odometry to the up CELL), with
+ *          angular-velocity feedforward
  *   false  turret follows the operator's stick; wheel runs at ShooterConstants.MANUAL_RPM
+ * Either way shooterRpmOffset is added to the wheel speed.
  */
 public class ShotController {
     public enum State {
@@ -34,6 +36,9 @@ public class ShotController {
     long blockerOpenedNs;
     // True: aim from ShotSolver. False: manual turret and MANUAL_RPM. Starts true.
     public boolean automaticShot;
+    // Added to the wheel speed in both aim modes, RPM. Robot copies it from the operator's
+    // d-pad trim (Controls.shooterRPMOffset) every loop; Auto leaves it at 0.
+    public double shooterRpmOffset;
     Shooter shooter;
     Turret turret;
     ShotSolver shotSolver;
@@ -98,10 +103,10 @@ public class ShotController {
 
     private void runShooter() {
         if (automaticShot) {
-            shooter.shootRpmOverride = shotSolver.shooterTargetRPM;
+            shooter.shootRpmOverride = shotSolver.shooterTargetRPM + shooterRpmOffset;
         }
         else {
-            shooter.shootRpmOverride = ShooterConstants.MANUAL_RPM;
+            shooter.shootRpmOverride = ShooterConstants.MANUAL_RPM + shooterRpmOffset;
         }
         shooter.update(robot.nowNs);
     }
@@ -113,5 +118,9 @@ public class ShotController {
 
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("State", state);
+        telemetry.addData("Aim", automaticShot ? "auto (odometry)" : "manual");
+        telemetry.addData("Aiming at CELL", shotSolver.upSide);
+        telemetry.addData("Distance to CELL in", "%.1f", shotSolver.targetDistanceIn);
+        telemetry.addData("Shooter RPM offset", "%+.0f", shooterRpmOffset);
     }
 }

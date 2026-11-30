@@ -50,8 +50,8 @@ public final class FullAuto {
         steps.add(startDelay());
 
         // Pre-loads, from the start pose with no driving, unless that pose cannot score into
-        // the CELL that is up now (the HIVE tipped while we waited, or start B with the
-        // audience CELL up): then drive to the shot spot first.
+        // the CELL that is up (e.g. start B with the audience CELL up): then drive to the
+        // shot spot first.
         steps.add(when("start pose in zone?",
                 c -> AutoConstants.DRIVE_TO_ZONE_FIRST && !c.inZoneNow(c.upSide),
                 driveToShot(), null));
@@ -116,8 +116,8 @@ public final class FullAuto {
     }
 
     // Drive to the straight-on spot for whichever CELL is up when this starts (shooter
-    // off while driving, to save battery), spin up, shoot, spin down. If the HIVE tips
-    // mid-burst, move straight across to the other CELL's spot and finish the burst there.
+    // off while driving, to save battery), spin up, shoot, spin down. If the up CELL
+    // changes mid-burst, move straight across to the other CELL's spot and finish the burst there.
     private static AutoStep shootCycle() {
         return sequence("shoot",
                 driveToShot(),
@@ -133,12 +133,7 @@ public final class FullAuto {
                 when("after a tip", c -> c.shotInterrupted,
                         sequence("finish at other CELL", driveToShot(), spinUp(true), shoot()),
                         null),
-                spinUp(false),
-                // Let the HIVE tip and the camera see it before the next trip is planned.
-                when("tip settle",
-                        c -> AutoConstants.TIP_SETTLE_S > 0 && c.hasCamera
-                                && c.cycles > 0 && c.timeLeft() >= AutoConstants.CYCLE_MIN_TIME_LEFT_S,
-                        waitSeconds(AutoConstants.TIP_SETTLE_S), null));
+                spinUp(false));
     }
 
     // The shooter goes off only if the robot actually drives (see Steps.driveTo).

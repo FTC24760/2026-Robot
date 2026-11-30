@@ -9,7 +9,9 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.constants.DriveConstants;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.utils.MathUtil;
 
 /**
  * Competition drive: mecanum through the Pedro follower, field-centric off the
@@ -46,6 +48,39 @@ public class Drivetrain implements Subsystem {
                 follower.pose().heading()
         );
         follower.manual(powers);
+    }
+
+    /**
+     * Drive toward the left stick while turning to face it (or face away from it). The
+     * stick is field-centric, as in driveFieldCentric. Travel is scaled by the cosine of
+     * the heading error, so the robot mostly turns while it is far off and drives at full
+     * stick speed once it faces the right way; never backwards (below zero it stops).
+     * Inside FACE_STICK_DEADBAND the stick has no direction: no turn. Call once per loop.
+     *
+     * @param forward  positive = away from the driver
+     * @param strafe   positive = to the driver's right
+     * @param faceAway false: the front faces the stick direction; true: the back does
+     */
+    public void driveFacingStick(double forward, double strafe, boolean faceAway) {
+        if (Math.hypot(forward, strafe) < DriveConstants.FACE_STICK_DEADBAND) {
+            driveFieldCentric(forward, strafe, 0);
+            return;
+        }
+
+        // Field direction of the stick in Pedro's frame: counter-clockwise from forward,
+        // strafe positive to the left.
+        double target = Math.atan2(-strafe, forward);
+        if (faceAway) {
+            target += Math.PI;
+        }
+        double error = target - follower.pose().heading();
+        error = Math.atan2(Math.sin(error), Math.cos(error));
+
+        double scale = Math.max(0, Math.cos(error));
+        // driveFieldCentric turns clockwise for positive rotate; the error is counter-clockwise.
+        double turn = MathUtil.clamp(DriveConstants.FACE_STICK_KP * error,
+                -DriveConstants.FACE_STICK_MAX_TURN, DriveConstants.FACE_STICK_MAX_TURN);
+        driveFieldCentric(forward * scale, strafe * scale, -turn);
     }
 
     // ---- Autonomous ----

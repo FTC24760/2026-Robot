@@ -9,6 +9,7 @@ import static java.lang.Math.signum;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
 import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
 
 /**
@@ -18,10 +19,13 @@ import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
  * Driver (gamepad 1):
  *   left stick       drive (field-centric): up = forward, sideways = strafe
  *   right stick x    turn
- *   right stick y    butterfly engage / tank direction (not used by Robot yet)
+ *   right stick y    hold up: turn to face the left stick; hold down: face away from it
+ *                    (past BUTTERFLY_THRESHOLD; travel is cosine-scaled, see Drivetrain)
  *   left trigger     intake
  *   right trigger    shoot (hold)
  *   Y                flower arm toggle
+ *   d-pad right/left robot is at the reset spot on our right / left (as the drivers see
+ *                    it; ControlsConstants.RESET_*): reset the pose there
  *
  * Operator (gamepad 2):
  *   right stick x    manual turret
@@ -29,19 +33,26 @@ import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
  *   left trigger     intake
  *   right trigger    shoot (hold)
  *   Y                flower arm toggle
- *   X / B            reset pose 1 / 2 (not used by Robot yet)
+ *   d-pad up / down  shooter RPM trim +/- MANUAL_RPM_STEP
+ *   d-pad right/left same as the driver's: reset the pose to the right / left spot
  */
 public class Controls {
     Gamepad driver;
     Gamepad operator;
 
     private final EdgeDetector flowerToggle = new EdgeDetector();
-    private final EdgeDetector resetPose1 = new EdgeDetector();
-    private final EdgeDetector resetPose2 = new EdgeDetector();
+    private final EdgeDetector resetPoseRight = new EdgeDetector();
+    private final EdgeDetector resetPoseLeft = new EdgeDetector();
     private final EdgeDetector shotModeToggle = new EdgeDetector();
+    private final EdgeDetector manualRpmUp = new EdgeDetector();
+    private final EdgeDetector manualRpmDown = new EdgeDetector();
+    // Wheel speed trim, RPM: operator d-pad up / down adds / takes MANUAL_RPM_STEP per press.
+    // ShotController adds it to the target speed in both aim modes.
+    public double shooterRPMOffset = 0;
+
     // True only on the loop a button goes down. Set by update().
-    public boolean resetPose1Pressed;
-    public boolean resetPose2Pressed;
+    public boolean resetPoseRightPressed;
+    public boolean resetPoseLeftPressed;
     public boolean flowerTogglePressed;
     public boolean shotModeTogglePressed;
     public double manualTurret() {return operator.right_stick_x;}
@@ -49,9 +60,11 @@ public class Controls {
     public double strafe() {return driver.left_stick_x;}
     public double rotate() {return driver.right_stick_x;}
 
+    /** True while the driver's right stick y is past BUTTERFLY_THRESHOLD either way. */
     public boolean butterflyEngage() {
         return abs(driver.right_stick_y) > BUTTERFLY_THRESHOLD;
     }
+    /** +1 with the right stick pushed up (face the left stick), -1 pulled down (face away). */
     public double tankDirection() {
         return signum(-driver.right_stick_y);
     }
@@ -68,8 +81,13 @@ public class Controls {
 
     public void update() {
         flowerTogglePressed = flowerToggle.rose(driver.y || operator.y);
-        resetPose1Pressed = resetPose1.rose(operator.x);
-        resetPose2Pressed = resetPose2.rose(operator.b);
+        resetPoseRightPressed = resetPoseRight.rose(driver.dpad_right || operator.dpad_right);
+        resetPoseLeftPressed = resetPoseLeft.rose(driver.dpad_left || operator.dpad_left);
         shotModeTogglePressed = shotModeToggle.rose(operator.right_stick_button);
+        if (manualRpmUp.rose(operator.dpad_up))
+            shooterRPMOffset += ControlsConstants.MANUAL_RPM_STEP;
+        if (manualRpmDown.rose(operator.dpad_down))
+            shooterRPMOffset -= ControlsConstants.MANUAL_RPM_STEP;
+
     }
 }

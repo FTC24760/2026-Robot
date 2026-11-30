@@ -6,11 +6,12 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
 import org.firstinspires.ftc.teamcode.controls.Controls;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.*;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
-import org.firstinspires.ftc.teamcode.utils.HiveTracker;
+import org.firstinspires.ftc.teamcode.utils.FieldPoses;
 import org.firstinspires.ftc.teamcode.utils.HubManager;
 import org.firstinspires.ftc.teamcode.utils.ShotController;
 import org.firstinspires.ftc.teamcode.utils.ShotSolver;
@@ -31,15 +32,23 @@ import java.util.List;
  *   1. beginLoop(): clear the hubs' bulk cache, so this loop's sensor reads are fresh,
  *      then set nowNs, loopSeconds and voltageScale
  *   2. controls.update(): work out this loop's button presses
- *   3. runDrive(): field-centric drive from gamepad 1, plus odometry
- *   4. runShotController(): shot mode, manual turret, shoot button -> ShotController
- *   5. runIntake(): intake roller, transfer and blocker from the trigger and shot state
- *   6. runFlowerArm(): Y toggles the flower arm up / down
- *   7. telemetry from every subsystem in the subsystems list
+ *   3. runDrive(): field-centric drive from gamepad 1 (or face-the-stick drive while the
+ *      right stick is held up / down), plus odometry
+ *   4. runResetPose(): d-pad right / left (either gamepad) put the pose back to the reset
+ *      spot on the drivers' right / left (ControlsConstants.RESET_*)
+ *   5. runShotController(): shot mode, manual turret, shoot button -> ShotController
+ *   6. runIntake(): intake roller, transfer and blocker from the trigger and shot state
+ *   7. runFlowerArm(): Y toggles the flower arm up / down
+ *   8. telemetry from every subsystem in the subsystems list
  *
  * An autonomous (auto/AutoOpMode) uses the same parts without the gamepads: beginLoop(),
  * drivetrain.update() to follow its path, shotController.update() with shootPressed set by
  * the routine, runIntake(state), flowerArm.update(), then updateTelemetry().
+ *
+ * Aiming is from odometry only (ShotSolver aims at the CELL on the robot's side of the
+ * HIVE, from the pose), so the pose
+ * must be in the field frame: AUTO hands its last pose to TeleOp, and the reset-pose
+ * buttons put it back on a known spot if it drifts.
  *
  * Other classes read the loop timing from here (robot.nowNs, robot.loopSeconds) and
  * the battery compensation from Robot.voltageScale, rather than timing things themselves.
@@ -60,12 +69,13 @@ public class Robot {
     public Follower follower;
     List<Subsystem> subsystems;
 
-    HiveTracker hiveTracker;
     public ShotSolver shotSolver;
     public ShotController shotController;
 
     Controls controls;
 
+    // True while the driver holds the right stick up or down past BUTTERFLY_THRESHOLD:
+    // the robot turns to face the left stick (up) or away from it (down) as it drives.
     public boolean tankMode = false;
 
     // System.nanoTime() at the start of the current loop, or 0 before the first loop.
@@ -92,7 +102,6 @@ public class Robot {
         subsystems = new ArrayList<>(Arrays.asList(drivetrain,
                 intake, flowerArm, turret, shooter));
 
-        hiveTracker = new HiveTracker();
         shotSolver = new ShotSolver(this);
         shotController = new ShotController(this);
 
@@ -106,6 +115,7 @@ public class Robot {
         beginLoop();
         controls.update();
         runDrive();
+        runResetPose();
         runShotController();
         runIntake();
         runFlowerArm();
@@ -130,13 +140,35 @@ public class Robot {
         voltageScale = hubManager.getVoltageScale(nowNs);
     }
 
+    // Left stick drives (field-centric), right stick x turns. Holding the right stick up
+    // past BUTTERFLY_THRESHOLD turns the robot to face the left stick's direction instead;
+    // holding it down turns the back toward it. See Drivetrain.driveFacingStick.
+    // The pose is in the shared (red) field frame, where red's drivers look along +X. Blue's
+    // drivers stand at the other end looking along -X, so their sticks are turned around.
     private void runDrive() {
-        double forward = controls.forward();
-        double strafe = controls.strafe();
+        double flip = alliance == Alliance.BLUE ? -1 : 1;
+        double forward = controls.forward() * flip;
+        double strafe = controls.strafe() * flip;
         double rotate = controls.rotate();
 
-        drivetrain.driveFieldCentric(forward, strafe, rotate);
+        tankMode = controls.butterflyEngage();
+        if (tankMode) {
+            drivetrain.driveFacingStick(forward, strafe, controls.tankDirection() < 0);
+        } else {
+            drivetrain.driveFieldCentric(forward, strafe, rotate);
+        }
         drivetrain.update();
+    }
+
+    // D-pad right / left on either gamepad: the robot is at the reset spot on the drivers'
+    // right / left (ControlsConstants.RESET_RIGHT_* / RESET_LEFT_*), so put the pose back
+    // there. Use it when odometry has drifted and the aim is off.
+    private void runResetPose() {
+        if (controls.resetPoseRightPressed) {
+            drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetRight()));
+        } else if (controls.resetPoseLeftPressed) {
+            drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetLeft()));
+        }
     }
 
     // Right stick button toggles auto/manual aim. In manual the operator's right stick
@@ -149,6 +181,7 @@ public class Robot {
             shotController.manualMoveTurret(controls.manualTurret());
         }
         shotController.shootPressed = controls.shoot();
+        shotController.shooterRpmOffset = controls.shooterRPMOffset;
         shotController.update();
     }
 

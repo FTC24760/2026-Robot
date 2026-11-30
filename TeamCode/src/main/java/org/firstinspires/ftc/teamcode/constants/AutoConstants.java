@@ -18,21 +18,17 @@ import org.firstinspires.ftc.teamcode.utils.CellSide;
  */
 @Configurable
 public class AutoConstants {
-    // Use the Limelight, when it is configured, to see which CELL is up (during init and
-    // the auto). Aiming is always from odometry: the turret points at the up CELL's aim
-    // point below, and wheel speed and hood come from the shot table for that distance
-    // (ShotSolver). Without the Limelight the up CELL comes from the defaults and the
-    // driver's choice during init.
-    public static boolean USE_AUTO_AIM = true;
+    // Aiming is from odometry only, in AUTO and TeleOp (no camera): the turret points at
+    // the up CELL's aim point below, and wheel speed and hood come from the shot table for
+    // that distance (ShotSolver). The up CELL comes from the default below, the driver's
+    // choice during init, and the BALLS_TO_TIP guess.
 
     // ---- Which CELL of our HIVE is up at the start, as seen by our drivers. ----
     // By the manual (10.3.1 and Figure 10-2, TU08) every match starts with each
     // alliance's RIGHT CELL up. The driver can override it during init if the field was
-    // set up differently.
+    // set up differently. The auto uses it to plan where to drive to shoot; the turret
+    // always aims at the CELL on the robot's side of the HIVE.
     public static CellSide START_UP_SIDE = CellSide.RIGHT;
-    // During init and the auto, believe the Limelight over the defaults above when it
-    // sees which CELL is up (for example after a partner robot tips the HIVE).
-    public static boolean DETECT_UP_SIDE = true;
 
     public static double FIELD_SIZE_IN = 144;
     // In AUTO we may not go onto the opposing side (G402): red is field columns A-C, i.e.
@@ -98,10 +94,6 @@ public class AutoConstants {
     // SOLO slot (partner passive or only parking): park this long after the last shot or
     // cycle. 0 = at once; the rest of the time goes to more cycles (see CYCLE_MIN_TIME_LEFT_S).
     public static double SOLO_PARK_DELAY_S = 0;
-    // After a burst, wait this long (with a camera) before leaving the shot spot, so the
-    // HIVE has time to tip and the camera to see which CELL is up now. The next trip then
-    // goes to the right side: the same spot if it did not tip, the other CELL's if it did.
-    public static double TIP_SETTLE_S = 0.8;
     public static double PARK_X = 10, PARK_Y = 98, PARK_H = 180;
     // Reserve window: when this many seconds are left and the normal route has not started
     // its park drive, whatever step is running is abandoned and the robot drives to PARK
@@ -111,12 +103,9 @@ public class AutoConstants {
     public static double RESERVE_TIME_LEFT_S = 6;
 
     // ---- Partner coordination ----
-    // SECOND slot: stop waiting as soon as the camera sees the HIVE tip (the partner has
-    // shot); the delay stays as the fallback when there is no camera or no tip.
-    public static boolean END_DELAY_ON_TIP = true;
     // Before the pre-loads (after any delay), if the start pose is not in the shooting zone
-    // for the CELL that is up now (e.g. the HIVE tipped during the delay, or start B with
-    // the audience CELL up), drive to the shot spot first.
+    // for the CELL that is up (e.g. start B with the audience CELL up), drive to the shot
+    // spot first.
     public static boolean DRIVE_TO_ZONE_FIRST = true;
     // FIRST slot: park this long after the last shot (instead of PARK_DELAY_S), so the
     // partner has the shooting area to itself. SOLO and SECOND still use PARK_DELAY_S.
@@ -140,9 +129,13 @@ public class AutoConstants {
     // hold it straight ahead and aim with the robot's heading instead.
     public static boolean LOCK_TURRET_FORWARD = false;
     // Where the turret aims: the middle of each CELL of our HIVE (as our drivers see them;
-    // RIGHT is up at the start).
+    // RIGHT is up at the start). TeleOp and Auto both aim at whichever CELL is on the
+    // robot's side of the HIVE (the nearer one), assuming that one is up.
     public static double RIGHT_CELL_X = 59, RIGHT_CELL_Y = 61;
     public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 88;
+    // The aim only switches to the other CELL once it is this much nearer than the current
+    // one, so the turret does not flick back and forth when the robot is level with the HIVE.
+    public static double CELL_SWITCH_HYSTERESIS_IN = 3;
 
     // ---- Collection cycles after the pre-loads. ----
     public enum CycleSource {
@@ -170,9 +163,9 @@ public class AutoConstants {
     public static double CYCLE_MIN_TIME_LEFT_S = 9;
 
     // ---- Following the HIVE when it tips. ----
-    // The Limelight is the main way the auto knows which CELL is up. As a backup when it
-    // cannot see the HIVE, assume our own shots tipped it after this many balls into the
-    // up CELL. 0 = do not guess (the manual only says "enough" POLLEN; set it once known).
+    // With no camera, this guess is the only way the auto follows a tip: assume our own
+    // shots tipped the HIVE after this many balls into the up CELL. 0 = do not guess (the
+    // manual only says "enough" POLLEN; set it once known).
     public static int BALLS_TO_TIP = 0;
     public static int BALLS_PER_SHOT = 4;
     // If the HIVE tips during a shot, stop feeding, let the turret swing to the new up
