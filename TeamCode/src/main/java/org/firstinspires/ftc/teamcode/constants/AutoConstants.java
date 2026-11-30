@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.constants;
 
+import com.bylazar.configurables.annotations.Configurable;
 
 import org.firstinspires.ftc.teamcode.utils.CellSide;
 
@@ -15,10 +16,13 @@ import org.firstinspires.ftc.teamcode.utils.CellSide;
  * Every routine is written for RED. The field is the same for blue turned half a circle
  * about its centre, so blue poses are worked out automatically.
  */
+@Configurable
 public class AutoConstants {
-    // Aim (turret, wheel speed, hood) with the Limelight when it is configured. Without
-    // it the turret aims from odometry at the CELL aim points below, and RPM and hood
-    // come from the shot table for the odometry distance.
+    // Use the Limelight, when it is configured, to see which CELL is up (during init and
+    // the auto). Aiming is always from odometry: the turret points at the up CELL's aim
+    // point below, and wheel speed and hood come from the shot table for that distance
+    // (ShotSolver). Without the Limelight the up CELL comes from the defaults and the
+    // driver's choice during init.
     public static boolean USE_AUTO_AIM = true;
 
     // ---- Which CELL of our HIVE is up at the start, as seen by our drivers. ----
@@ -132,12 +136,11 @@ public class AutoConstants {
     // berth. Checked clear of the HIVE for every drive in the auto at 20.
     public static double AROUND_HIVE_X = 20;
 
-    // The turret aims in auto: at the Limelight's target when it has one, otherwise at
-    // the up CELL's aim point below, from odometry. Set true to hold it straight ahead
-    // and aim with the robot's heading instead.
+    // The turret aims in auto at the up CELL's aim point below, from odometry. Set true to
+    // hold it straight ahead and aim with the robot's heading instead.
     public static boolean LOCK_TURRET_FORWARD = false;
-    // Where the turret aims when the Limelight has no target: the middle of each CELL of
-    // our HIVE (as our drivers see them; RIGHT is up at the start).
+    // Where the turret aims: the middle of each CELL of our HIVE (as our drivers see them;
+    // RIGHT is up at the start).
     public static double RIGHT_CELL_X = 59, RIGHT_CELL_Y = 61;
     public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 88;
 
@@ -183,22 +186,36 @@ public class AutoConstants {
     // How long to shift side to side with the arm down at each FLOWER.
     public static double FLOWER_COLLECT_S = 2.5;
 
+    // ---- Shooting zone (ShotZoneGeometry): where a shot can score. ----
+    // The zone is the area the shot table is calibrated for: target distance within the
+    // measured rows (+ ShotTableConstants.OUT_OF_RANGE_MARGIN_IN). Once in, the robot
+    // stays "in zone" until this much further out, so it does not flicker at the edge.
+    public static double ZONE_HYSTERESIS_IN = 2;
+    // The zone also needs a usable approach angle: the shot must be within this many degrees
+    // of the up CELL's opening axis (0 = straight in, 90 = grazing, no entry). The opening
+    // faces the audience wall (AUDIENCE cell) or the far wall (FAR cell), tilted 30 deg up.
+    // PLACEHOLDER: find where shots stop going in. 180 turns the angle limit off.
+    public static double ZONE_MAX_OFF_AXIS_DEG = 60;
+    public static double ZONE_ANGLE_HYSTERESIS_DEG = 5;
+
     // ---- Step defaults. ----
-    // Feed in timed push/retract pulses (timings in Configurables.PULSE_*), like
-    // operator X in teleop. Read at INIT.
-    public static boolean PULSE_SHOOT = true;
     // A drive whose target is closer than this is skipped, so the robot stays still
     // (the pre-load shot starts at its shooting pose: only the turret moves).
     public static double ALREADY_THERE_IN = 3.0;
     public static double ALREADY_THERE_DEG = 8.0;
     // Give up on a path that has not finished after this long (stuck or pushed).
     public static double DRIVE_TIMEOUT_S = 5.0;
-    // How long a shot step feeds once the wheel is at speed. Pulse feeding puts 4 balls
-    // in in about 1 s (PULSE_BALLS x (PULSE_PUSH + PULSE_RETRACT)); the rest is margin.
+    // How long a shot step feeds (ShotController SHOOTING) once the wheel is at speed.
     // Raise it if the last ball is left behind.
     public static double SHOOT_FEED_S = 2;
-    // Give up on a shot whose wheel never reaches speed after this long.
-    public static double SHOOT_TIMEOUT_S = 4.0;
+    // A shot step starts feeding once the wheel is within this many RPM of its target and
+    // the turret within SHOOT_READY_TURRET_DEG of its aim (keep this above
+    // TurretConstants.AIM_DEADBAND_DEG)...
+    public static double SHOOT_READY_RPM = 100;
+    public static double SHOOT_READY_TURRET_DEG = 3;
+    // ...or after this long, whichever comes first, so a slow wheel or a target outside
+    // the turret's range never costs the whole auto.
+    public static double SHOOT_TIMEOUT_S = 3.0;
 
     public static double AUTO_LENGTH_S = 30.0;
 }

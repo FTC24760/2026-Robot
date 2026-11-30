@@ -1,25 +1,37 @@
 package org.firstinspires.ftc.teamcode.constants;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /** Intake roller, transfer, and the blocker servo that gates the shooter. */
+@Configurable
 public class IntakeConstants {
+    public static double TRANSFER_REVERSE_POWER = -1;
+    public static double INTAKE_REVERSE_POWER = -1;
+    public static double INTAKE_SHOOT_POWER = 1;
+    public static double TRANSFER_SHOOT_POWER = 1;
+    public static double TRANSFER_INTAKE_POWER = 0.6 ;
+    public static double INTAKE_INTAKE_POWER = 1;
+
     public static String INTAKE_MOTOR_NAME = "intake";
     public static String TRANSFER_MOTOR_NAME = "transfer";
     public static String BLOCKER_SERVO_NAME = "blocker";
 
     public static final DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.REVERSE;
-
-    // Transfer power at RobotConstants.NOMINAL_VOLTAGE.
-    // Backup: power for running the intake and transfer backwards to clear a jam.
     // Scale transfer power by battery voltage so balls reach the shooter at the same
     // speed on a fresh battery as on a tired one.
-    public static boolean TRANSFER_VOLTAGE_COMPENSATION = true;
 
+    public static double BLOCKER_OPEN_POSITION = 0.032;
+    public static double BLOCKER_CLOSED_POSITION = 0.0;
+    // How long the blocker is open before the transfer starts feeding, so it is fully
+    // out of the way first.
+    public static double BLOCKER_OPEN_TIME_MS = 200;
 
-    // Flower arm: a servo that lowers for collecting from a FLOWER. Not on the robot
-    // yet; until a servo with this name is configured the arm does nothing. CALIBRATE.
+    // Flower arm: a servo that lowers for collecting from a FLOWER. Y toggles it in
+    // TeleOp. Positions taken from main (Configurables).
     public static String FLOWER_SERVO_NAME = "flower";
+    public static double FLOWER_UP_POSITION = 0.9184;
+    public static double FLOWER_DOWN_POSITION = 0.7909;
 
     // Getting POLLEN out of a FLOWER: with the arm down, the robot strafes side to side
     // under motor power to work the POLLEN out of the Retrieval Opening at the bottom.
@@ -30,4 +42,7 @@ public class IntakeConstants {
     // Longest time on one side before switching, in case it cannot reach (e.g. pressed
     // against the FLOWER).
     public static double FLOWER_SHIFT_PERIOD_S = 0.25;
+    // TeleOp: shift automatically while the arm is down and the drive sticks are still.
+    // Touching a stick stops it at once.
+    public static boolean FLOWER_SHIFT_IN_TELEOP = true;
 }

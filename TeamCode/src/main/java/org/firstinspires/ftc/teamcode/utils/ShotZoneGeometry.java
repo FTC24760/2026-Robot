@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.utils;
 
-import org.firstinspires.ftc.teamcode.constants.ShootGateConstants;
+import org.firstinspires.ftc.teamcode.constants.AutoConstants;
 
 /**
- * The one definition of "a shot from here can score", shared by TeleOp (ShootZone) and the
- * Auto init checks, so the two never disagree. Pure functions of positions, no hardware.
+ * The one definition of "a shot from here can score", used by the Auto init checks and
+ * shot-spot choice (ShotSpots). Pure functions of positions, no hardware.
  *
  * A spot is in the shooting zone when (1) its distance to the up CELL is inside the shot
  * table's measured range (+ margin) and (2) the shot is within ZONE_MAX_OFF_AXIS_DEG of the
@@ -41,10 +41,10 @@ public final class ShotZoneGeometry {
      * angle (no target) is out of the zone.
      */
     public static boolean inZone(double distanceIn, double offAxisDeg, boolean wasIn) {
-        double angleLimit = ShootGateConstants.ZONE_MAX_OFF_AXIS_DEG
-                + (wasIn ? ShootGateConstants.ZONE_ANGLE_HYSTERESIS_DEG : 0);
+        double angleLimit = AutoConstants.ZONE_MAX_OFF_AXIS_DEG
+                + (wasIn ? AutoConstants.ZONE_ANGLE_HYSTERESIS_DEG : 0);
         return ShotTable.inCalibratedRange(distanceIn,
-                wasIn ? ShootGateConstants.ZONE_HYSTERESIS_IN : 0)
+                wasIn ? AutoConstants.ZONE_HYSTERESIS_IN : 0)
                 && offAxisDeg <= angleLimit;
     }
 }

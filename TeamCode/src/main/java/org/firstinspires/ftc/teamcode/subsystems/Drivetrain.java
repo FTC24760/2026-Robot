@@ -19,15 +19,15 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class Drivetrain implements Subsystem {
     private final Follower follower;
     private Pose pose = new Pose(0, 0, 0);
-    // +1 or -1 while shifting side to side, 0 when not.
+    private Velocity velocity = Velocity.zero();
+    // +1 or -1 while shifting side to side (auto FLOWER collection), 0 when not.
     private int shiftSide;
     private double shiftSideStartS;
-    private Velocity velocity = Velocity.zero();
     // System.nanoTime() when pose was last read from the localizer.
     private long poseNs = System.nanoTime();
 
-    public Drivetrain(HardwareMap hardwareMap) {
-        follower = Constants.create(hardwareMap);
+    public Drivetrain(HardwareMap hardwareMap, Follower follower) {
+        this.follower = follower;
     }
 
     /**
@@ -46,15 +46,18 @@ public class Drivetrain implements Subsystem {
                 follower.pose().heading()
         );
         follower.manual(powers);
-        follower.update();
-        readPose();
     }
 
     // ---- Autonomous ----
 
-    /** Tell the localizer where the robot is without commanding motor movement. */
+    /** Tell the localizer where the robot is. Call once at the start of an auto. */
     public void setPose(Pose pose) {
         moveOrigin(pose);
+    }
+
+    /** Run the follower and localizer for one loop of an auto. */
+    public void update() {
+        follower.update();
     }
 
     /** Start following a path. Keep calling update() every loop until isBusy() is false. */
@@ -62,21 +65,32 @@ public class Drivetrain implements Subsystem {
         follower.follow(path);
     }
 
+    /** True while a path is still being followed. */
+    public boolean isBusy() {
+        return follower.isBusy();
+    }
+
     /** Drive to a pose and hold it against being pushed. */
     public void hold(Pose pose) {
         follower.hold(pose);
+    }
+
+    /** Where the localizer thinks the robot is, as of the last update(). */
+    public Pose getPose() {
+        return follower.pose();
     }
 
     /**
      * Shake side to side around {@code center}: strafe left under power until the robot is
      * half of {@code totalIn} left of it, then right until it is half to the right, and
      * so on. Switches early after {@code maxSideS} on one side. Call every loop; the
-     * follower runs from update() or updateHold().
+     * follower runs from update().
      */
     public void shiftAround(Pose center, double totalIn, double power, double maxSideS, double nowS) {
+        Pose now = follower.pose();
         double h = center.heading();
         // How far the robot is to the left of the centre, along its own left.
-        double offset = -(pose.x() - center.x()) * Math.sin(h) + (pose.y() - center.y()) * Math.cos(h);
+        double offset = -(now.x() - center.x()) * Math.sin(h) + (now.y() - center.y()) * Math.cos(h);
         double half = totalIn / 2.0;
 
         if (shiftSide == 0) {
@@ -98,43 +112,6 @@ public class Drivetrain implements Subsystem {
         shiftSide = 0;
     }
 
-    /** Run the follower for one loop without new stick input (holding or shifting). */
-    public void updateHold() {
-        follower.update();
-        readPose();
-    }
-
-    /** True while a path is still being followed. */
-    public boolean isBusy() {
-        return follower.isBusy();
-    }
-
-    /** Run the follower and localizer for one loop of an auto. */
-    public void update() {
-        follower.update();
-        readPose();
-    }
-
-    /** Make the robot's current position and heading the field origin. */
-    public void resetPose() {
-        moveOrigin(new Pose(0, 0, 0));
-    }
-
-    /** Pose as of the last driveFieldCentric or update call. */
-    public Pose getPose() {
-        return pose;
-    }
-
-    /** When {@link #getPose()} was read, in System.nanoTime() terms. */
-    public long getPoseTimeNs() {
-        return poseNs;
-    }
-
-    /** Field-frame velocity: inches per second and radians per second (CCW positive). */
-    public Velocity getVelocity() {
-        return velocity;
-    }
-
     // Tell the localizer it is now at newPose. If the follower is holding position, move
     // the hold target too: it is stored in the old coordinates, so leaving it would make
     // the robot drive and spin back to "where it was" in the new frame.
@@ -143,25 +120,14 @@ public class Drivetrain implements Subsystem {
         if (follower.holding()) {
             follower.hold(newPose);
         }
-        pose = newPose;
-        poseNs = System.nanoTime();
     }
-
-    private void readPose() {
-        pose = follower.pose();
-        velocity = follower.velocity();
-        poseNs = System.nanoTime();
-    }
-
-    @Override
-    public void stop() {
-        // The SDK cuts motor power when the OpMode stops.
-    }
-
     @Override
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Robot X", pose.x());
         telemetry.addData("Robot Y", pose.y());
         telemetry.addData("Robot Heading", Math.toDegrees(pose.heading()));
+    }
+    @Override
+    public void stop() {
     }
 }

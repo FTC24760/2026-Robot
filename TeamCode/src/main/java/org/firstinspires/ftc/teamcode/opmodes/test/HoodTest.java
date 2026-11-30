@@ -4,8 +4,13 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.subsystems.Hood;
+
 import com.bylazar.configurables.annotations.Configurable;
-/** Hood calibration: right trigger raises the servo position, left trigger lowers it. */
+/**
+ * Drivetrain and butterflies only, for checking the drive base without the other mechanisms.
+ * Field-relative by default; hold left bumper for robot-relative.
+ * A resets heading, right bumper inverts the butterflies.
+ */
 @Configurable
 @TeleOp(name = "Test: Hood", group = "Test")
 public class HoodTest extends OpMode {

@@ -22,9 +22,9 @@ public class Leave extends OpMode {
 
     @Override
     public void start() {
-        robot.start();
+        // Not robot.start(): that enables the shooter, and Leave never shoots.
         Pose here = new Pose(0, 0, 0);
-        robot.setPose(here);
+        robot.drivetrain.setPose(here);
         robot.drivetrain.follow(line(here, new Pose(-DISTANCE_IN, 0, 0)).constant(0));
     }
 
@@ -32,7 +32,7 @@ public class Leave extends OpMode {
     public void loop() {
         robot.beginLoop();
         robot.drivetrain.update();
-        robot.endLoop();
+        robot.updateTelemetry();
     }
 
     @Override

@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.constants.Configurables;
-import static org.firstinspires.ftc.teamcode.utils.MathUtil.clamp;
 import static org.firstinspires.ftc.teamcode.utils.MathUtil.rpmToTicksPerSecond;
 import static org.firstinspires.ftc.teamcode.utils.MathUtil.ticksPerSecondToRpm;
 
@@ -10,90 +8,61 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.constants.ShooterAssistConstants;
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
 import org.firstinspires.ftc.teamcode.utils.SpeedController;
 
 /**
  * Flywheel shooter run by a software velocity controller (not the hub's velocity loop).
- * With assist enabled it also applies the rapid-fire fixes in ShooterAssistConstants.
+ * Set state and shootRpmOverride, then call update() once per loop. Power is scaled by
+ * Robot.voltageScale. ENABLED chases getShootRpm(); DISABLED lets the wheel coast.
  */
 public class Shooter implements Subsystem {
-    public boolean alwaysFullSpeed = false;
+
     public enum State {
-        /** Hold the shooting speed: Configurables.SHOOTER_RPM, or the auto-aim speed if set. */
-        SHOOT,
-        /** Hold the idle RPM (ShooterAssistConstants.IDLE_RPM with assist, else ShooterConstants). */
-        IDLE,
-        /** Motor off and controller reset; the flywheel coasts. */
+        ENABLED,
         DISABLED
     }
 
     private final DcMotorEx motor;
     private final SpeedController controller = new SpeedController();
 
-    private State state = State.DISABLED;
+    public State state = State.DISABLED;
     private double targetTicksPerSecond;
     private double actualTicksPerSecond;
-    private double power;
-
-    private boolean assistEnabled;
-    private boolean boosting;
-    private boolean feedingBurst;
-    // The last three raw speed readings, newest first, for the feed gate's noise filter.
+    public double power;
     private final double[] recentRpm = new double[3];
-    // Shooting speed chosen by auto-aim; NaN means use Configurables.SHOOTER_RPM.
-    private double shootRpmOverride = Double.NaN;
+    // Shooting speed to aim for; NaN means use ShooterConstants.MANUAL_RPM.
+    // ShotController sets this every loop.
+    public double shootRpmOverride = Double.NaN;
 
     public Shooter(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, ShooterConstants.MOTOR_NAME);
-        // Power is controlled in software; avoid the hub velocity loop.
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         motor.setDirection(ShooterConstants.direction);
     }
 
-    /** Turn on the rapid-fire fixes configured in ShooterAssistConstants. */
-    public void setAssistEnabled(boolean assistEnabled) {
-        this.assistEnabled = assistEnabled;
-    }
-
-    /** Shoot at this speed instead of Configurables.SHOOTER_RPM (used by auto-aim). */
-    public void setShootRpm(double rpm) {
-        shootRpmOverride = rpm;
-    }
-
-    /** Go back to shooting at Configurables.SHOOTER_RPM. */
+    /** Go back to shooting at ShooterConstants.MANUAL_RPM. */
     public void clearShootRpm() {
         shootRpmOverride = Double.NaN;
     }
 
-    /** The speed the SHOOT state aims for right now: the shot table's, else the fixed one. */
+    /** The speed the ENABLED state aims for right now. */
     public double getShootRpm() {
-        return Double.isNaN(shootRpmOverride) ? Configurables.SHOOTER_RPM : shootRpmOverride;
-    }
-
-    /** Tell the shooter a burst is being fed, so it recovers as hard as it can between balls. */
-    public void setFeedingBurst(boolean feedingBurst) {
-        this.feedingBurst = feedingBurst;
-    }
-
-    public void setState(State state) {
-        this.state = state;
-    }
-
-    public State getState() {
-        return state;
+        if (!Double.isNaN(shootRpmOverride)) {
+            return shootRpmOverride;
+        }
+        return ShooterConstants.MANUAL_RPM;
     }
 
     /**
      * Run one step of the velocity controller. Call exactly once per loop: it takes the
      * single fresh velocity read that the getters below then reuse.
      *
-     * @param nowNs        loop timestamp from System.nanoTime()
-     * @param voltageScale nominal voltage / battery voltage
+     * @param nowNs loop timestamp from System.nanoTime()
      */
-    public void update(long nowNs, double voltageScale) {
+    public void update(long nowNs) {
         actualTicksPerSecond = motor.getVelocity();
         recentRpm[2] = recentRpm[1];
         recentRpm[1] = recentRpm[0];
@@ -103,24 +72,19 @@ public class Shooter implements Subsystem {
             targetTicksPerSecond = 0.0;
             controller.reset();
             power = 0.0;
-            boosting = false;
         } else {
             double targetRpm = getStateTargetRpm();
 
             targetTicksPerSecond = rpmToTicksPerSecond(targetRpm, ShooterConstants.TICKS_PER_REV);
             syncGains();
-            boosting = false;
 
             power = controller.calculate(
                     targetTicksPerSecond,
                     actualTicksPerSecond,
-                    voltageScale,
+                    Robot.voltageScale,
                     nowNs
             );
 
-        }
-        if (state == State.IDLE && getActualRpm() > getStateTargetRpm()) {
-            power = 0.01;
         }
         motor.setPower(power);
     }
@@ -135,58 +99,21 @@ public class Shooter implements Subsystem {
 
     /** The ramped target the controller is actually chasing right now. */
     public double getProfiledRpm() {
-        return ticksPerSecondToRpm(controller.getProfiledTarget(), ShooterConstants.TICKS_PER_REV);
-    }
-
-    public double getPower() {
-        return power;
-    }
-
-    /** True while the recovery boost is overriding the controller with full power. */
-    public boolean isBoosting() {
-        return boosting;
-    }
-
-    /**
-     * The speed the feed gate judges readiness on: the middle of the last three readings
-     * when the filter is on, otherwise the newest reading.
-     */
-    public double getGateRpm() {
-        if (!ShooterAssistConstants.FEED_GATE_FILTER_ENABLED) {
-            return recentRpm[0];
-        }
-
-        double a = recentRpm[0], b = recentRpm[1], c = recentRpm[2];
-        return Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+        return ticksPerSecondToRpm(controller.profiledTarget, ShooterConstants.TICKS_PER_REV);
     }
 
     /** True when the wheel is at shooting speed, close enough to feed the next ball. */
-    public boolean isReadyToFeed() {
-        if (state != State.SHOOT) {
-            return false;
-        }
-
-        double error = getGateRpm() - getShootRpm();
-        boolean inWindow = error >= -ShooterAssistConstants.FEED_READY_LOW_RPM
-                && error <= ShooterAssistConstants.FEED_READY_HIGH_RPM;
-
-        // The filter lags by a loop, so on its own it would still call the wheel ready on
-        // the very sample where a ball's dip first appears. A slow newest reading always
-        // means not ready; only the high side and single-sample dither are filtered.
-        boolean newestTooSlow =
-                recentRpm[0] - getShootRpm() < -ShooterAssistConstants.FEED_READY_LOW_RPM;
-
-        return inWindow && !newestTooSlow;
+    public boolean isAtTargetRpm() {
+        // TODO placeholder: always ready. Replace with a real check against getTargetRpm().
+        return true;
     }
 
     @Override
     public void stop() {
         state = State.DISABLED;
-        boosting = false;
         motor.setPower(0);
         controller.reset();
     }
-
     @Override
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Target RPM", getTargetRpm());
@@ -194,30 +121,28 @@ public class Shooter implements Subsystem {
         telemetry.addData("Profiled RPM", "%.1f", getProfiledRpm());
         telemetry.addData("Shooter power", "%.3f", power);
         telemetry.addData("Feedforward", ShooterConstants.kF);
-
-        if (assistEnabled) {
-            telemetry.addData("Shooter state", state);
-            telemetry.addData("Ready to feed", isReadyToFeed() ? "yes" : "no");
-            telemetry.addData("Boosting", boosting ? "yes" : "no");
-        }
     }
 
     // Copied every loop so live edits to ShooterConstants take effect immediately.
     private void syncGains() {
         SpeedController.Gains gains = controller.gains;
         gains.kP = ShooterConstants.kP;
+        gains.kI = ShooterConstants.kI;
+        gains.kD = ShooterConstants.kD;
         gains.kF = ShooterConstants.kF;
         gains.kS = ShooterConstants.kS;
         gains.kA = ShooterConstants.kA;
+        gains.maxIntegral = ShooterConstants.MAX_INTEGRAL;
         gains.maxAccel = ShooterConstants.MAX_ACCEL;
+        gains.velocityAlpha = ShooterConstants.VELOCITY_ALPHA;
         gains.kSDeadband = ShooterConstants.KS_DEADBAND;
+
     }
 
     private double getStateTargetRpm() {
-        if (state == State.SHOOT || alwaysFullSpeed) {
+        if (state == State.ENABLED) {
             return getShootRpm();
         }
-
-        return ShooterConstants.IDLE_RPM;
+        else return 0;
     }
 }

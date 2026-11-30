@@ -36,8 +36,14 @@ public class AutoContext {
 
     // Background jobs, applied every loop by AutoOpMode.
     public boolean spinUp;
-    public Intake.Mode intakeMode = Intake.Mode.OFF;
+    public Intake.State intakeState = Intake.State.OFF;
     public boolean flowerDown;
+    // Held true by a shot step while it wants to feed: AutoOpMode passes it to
+    // ShotController.shootPressed, which opens the blocker and feeds.
+    public boolean shooting;
+
+    // True when the Limelight is configured and used to see which CELL is up.
+    public boolean hasCamera;
 
     // Set when the route's own park drive starts; the reserve window then stays out of it.
     public boolean parkStarted;
@@ -77,8 +83,9 @@ public class AutoContext {
         startS = nowS;
     }
 
+    /** This loop's time, seconds (from Robot.nowNs). */
     public double now() {
-        return robot.nowSeconds();
+        return robot.nowNs * 1e-9;
     }
 
     /** Seconds since the auto started. */

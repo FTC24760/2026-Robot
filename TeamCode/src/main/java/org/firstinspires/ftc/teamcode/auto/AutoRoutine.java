@@ -73,8 +73,8 @@ public class AutoRoutine {
                 && ctx.timeLeft() <= AutoConstants.RESERVE_TIME_LEFT_S) {
             steps.end(ctx);
             ctx.spinUp = false;
-            ctx.intakeMode = Intake.Mode.OFF;
-            ctx.robot.shootSequence.cancel();
+            ctx.intakeState = Intake.State.OFF;
+            ctx.shooting = false;
             reserveStarted = true;
             reserve.start(ctx);
             return;

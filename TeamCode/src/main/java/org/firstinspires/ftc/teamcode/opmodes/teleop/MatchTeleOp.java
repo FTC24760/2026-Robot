@@ -3,20 +3,16 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.constants.RobotConstants;
-import org.firstinspires.ftc.teamcode.constants.TeleOpConstants;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.PoseHandoff;
 
 /**
- * Competition TeleOp: Limelight auto-aim (turret, and RPM/hood from the shot table),
- * guarded shooting, and flower intake. Starts from the pose AUTO ended at when AUTO ran
- * just before for the same alliance (PoseHandoff); otherwise from TeleOpConstants.
+ * The competition TeleOp. TeleOp Red and TeleOp Blue differ only in the alliance they
+ * give the Robot, which picks the HIVE to aim at. Button bindings are listed in Controls.
  *
- * Options that used to be separate OpModes are switches in RobotConstants, read at INIT:
- *   RAPID_FIRE       fixed-beat feeding instead of waiting for the wheel each ball
- *   LOG_SHOOTER      record shooter RPM to a CSV
- * Controls are listed in DriverControls.
+ * If AUTO for the same alliance ran just before, odometry carries on from the pose AUTO
+ * ended at (PoseHandoff), so field-centric drive keeps AUTO's field frame. Otherwise the
+ * robot's pose at INIT is the origin, as before.
  */
 public abstract class MatchTeleOp extends RobotTeleOp {
     private final Alliance alliance;
@@ -27,27 +23,13 @@ public abstract class MatchTeleOp extends RobotTeleOp {
 
     @Override
     protected Robot createRobot() {
-        Robot robot = new Robot(this).enableShooterAssist().enableAutoAim(alliance);
-        // Carry on from where AUTO left the robot; fall back to the fixed start pose when
-        // there was no AUTO just before (practice, or AUTO for the other alliance).
+        Robot robot = new Robot(this);
+        robot.alliance = this.alliance;
         Pose fromAuto = PoseHandoff.take(alliance);
-        robot.setPose(fromAuto != null ? fromAuto : TeleOpConstants.startingPose(alliance));
-        telemetry.addData("Alliance", alliance);
-        telemetry.addData("Start pose from", fromAuto != null
-                ? "end of AUTO" : "TeleOpConstants (no recent AUTO)");
-        telemetry.addData("Start X (in)", robot.drivetrain.getPose().x());
-        telemetry.addData("Start Y (in)", robot.drivetrain.getPose().y());
-        telemetry.addData("Start heading (deg)",
-                Math.toDegrees(robot.drivetrain.getPose().heading()));
-        if (fromAuto == null) {
-            telemetry.addLine("Verify TeleOpConstants matches the actual starting position.");
+        if (fromAuto != null) {
+            robot.drivetrain.setPose(fromAuto);
         }
-        if (RobotConstants.RAPID_FIRE) {
-            robot.enableRapidFire();
-        }
-        if (RobotConstants.LOG_SHOOTER) {
-            robot.enableShooterLogging();
-        }
+        telemetry.addData("Start pose from", fromAuto != null ? "end of AUTO" : "INIT (origin)");
         return robot;
     }
 }

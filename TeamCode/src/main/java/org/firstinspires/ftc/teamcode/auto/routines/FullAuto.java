@@ -65,12 +65,12 @@ public final class FullAuto {
                     c -> c.cycles >= number && c.timeLeft() >= AutoConstants.CYCLE_MIN_TIME_LEFT_S,
                     sequence("cycle " + number + " " + source,
                             collect(source),
-                            intake(Intake.Mode.OFF),
+                            intake(Intake.State.OFF),
                             shootCycle()),
                     null));
         }
 
-        steps.add(intake(Intake.Mode.OFF));
+        steps.add(intake(Intake.State.OFF));
         steps.add(when("park", c -> AutoConstants.PARK_ENABLED,
                 sequence("park",
                         // FIRST leaves early so the partner has the shooting area.
@@ -109,7 +109,7 @@ public final class FullAuto {
             case GARDEN:
             default:
                 return sequence("GARDEN",
-                        intake(Intake.Mode.INTAKE),
+                        intake(Intake.State.INTAKE),
                         driveTo("along GARDEN", c -> c.pose(AutoConstants.GARDEN_X,
                                 AutoConstants.GARDEN_Y, AutoConstants.GARDEN_H)));
         }
@@ -136,7 +136,7 @@ public final class FullAuto {
                 spinUp(false),
                 // Let the HIVE tip and the camera see it before the next trip is planned.
                 when("tip settle",
-                        c -> AutoConstants.TIP_SETTLE_S > 0 && c.robot.hasAutoAim()
+                        c -> AutoConstants.TIP_SETTLE_S > 0 && c.hasCamera
                                 && c.cycles > 0 && c.timeLeft() >= AutoConstants.CYCLE_MIN_TIME_LEFT_S,
                         waitSeconds(AutoConstants.TIP_SETTLE_S), null));
     }

@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * Wheel speed and hood position for a distance, from the measured rows in
- * ShotTableConstants: linear between rows, the end row's values outside them. Replaces
- * ShotSolver's physics model, which a real flywheel does not follow closely enough.
+ * ShotTableConstants: linear between rows, the end row's values outside them. ShotSolver
+ * uses it when it has a target (Auto).
  */
 public final class ShotTable {
     private ShotTable() {

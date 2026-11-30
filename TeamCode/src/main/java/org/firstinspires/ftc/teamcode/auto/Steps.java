@@ -6,11 +6,12 @@ import static com.pedropathing.api.Paths.curve;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
-import org.firstinspires.ftc.teamcode.constants.Configurables;
 import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.utils.CellSide;
+import org.firstinspires.ftc.teamcode.utils.ShotController;
 
 import java.util.Arrays;
 import java.util.List;
@@ -24,7 +25,7 @@ import java.util.function.Predicate;
  *   spinUp(true),
  *   driveTo("to shot", ctx -> ctx.pose(48, 96, 135)),
  *   shoot(),
- *   intake(Intake.Mode.INTAKE),
+ *   intake(Intake.State.INTAKE),
  *   follow("collect", (ctx, from) -> curve(from, ctx.pose(30, 60, 0), ctx.pose(20, 40, 180))
  *           .linear(from.heading(), Math.toRadians(180))),
  *   ...
@@ -110,7 +111,10 @@ public final class Steps {
 
     // ---- Shooting ----
 
-    /** Spin up, open the blocker once at speed, feed for SHOOT_FEED_S, close. */
+    /**
+     * Wait until the wheel is at speed and the turret is aimed (or SHOOT_TIMEOUT_S), then
+     * hold the shot (ShotController: open the blocker, feed) for SHOOT_FEED_S of feeding.
+     */
     public static AutoStep shoot() {
         return shoot(AutoConstants.SHOOT_FEED_S);
     }
@@ -131,7 +135,7 @@ public final class Steps {
      */
     public static AutoStep collectFromFlower(String name, Function<AutoContext, Pose> approach) {
         return sequence(name,
-                intake(Intake.Mode.INTAKE),
+                intake(Intake.State.INTAKE),
                 driveTo("line up at " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)),
                 flowerArm(true),
                 driveTo("into " + name, approach),
@@ -157,8 +161,8 @@ public final class Steps {
         return instant("spin up " + (on ? "on" : "off"), ctx -> ctx.spinUp = on);
     }
 
-    public static AutoStep intake(Intake.Mode mode) {
-        return instant("intake " + mode, ctx -> ctx.intakeMode = mode);
+    public static AutoStep intake(Intake.State state) {
+        return instant("intake " + state, ctx -> ctx.intakeState = state);
     }
 
     public static AutoStep flowerArm(boolean down) {
@@ -279,9 +283,13 @@ public final class Steps {
     }
 
     /**
-     * Shoots for feedS seconds of actual feeding. If the HIVE tips part-way (the up CELL
-     * changes), feeding stops at once so no ball goes into the CELL that is now facing
-     * down. Then:
+     * Shoots for feedS seconds of actual feeding. It first waits for the wheel to reach
+     * speed and the turret to settle on the target (SHOOT_READY_*), or SHOOT_TIMEOUT_S,
+     * then holds ctx.shooting, which AutoOpMode passes to ShotController as the shoot
+     * button: blocker open, then the transfer feeds (ShotController SHOOTING).
+     *
+     * If the HIVE tips part-way (the up CELL changes), feeding stops at once so no ball
+     * goes into the CELL that is now facing down. Then:
      *   turret locked forward (AutoConstants.LOCK_TURRET_FORWARD): the step ends and sets
      *     ctx.shotInterrupted, so the routine can drive to the other CELL's spot and finish;
      *   turret free: it swings to the new up CELL and feeding resumes for the time left.
@@ -306,7 +314,7 @@ public final class Steps {
             pausedUntilS = -1;
             aimedAt = ctx.upSide;
             ctx.shotInterrupted = false;
-            ctx.robot.shootSequence.start(ctx.now(), Configurables.SHOOT_FEED_SECONDS);
+            ctx.shooting = false;
         }
 
         @Override
@@ -318,7 +326,7 @@ public final class Steps {
             // The HIVE tipped: stop feeding and retarget.
             if (ctx.upSide != aimedAt) {
                 aimedAt = ctx.upSide;
-                ctx.robot.shootSequence.cancel();
+                ctx.shooting = false;
                 if (AutoConstants.LOCK_TURRET_FORWARD) {
                     ctx.shotInterrupted = true;
                     return true;
@@ -330,26 +338,36 @@ public final class Steps {
                     return false;
                 }
                 pausedUntilS = -1;
-                ctx.robot.shootSequence.start(now, Configurables.SHOOT_FEED_SECONDS);
             }
 
-            if (ctx.robot.shootSequence.isFeeding()) {
+            if (!ctx.shooting) {
+                // Wait for the wheel and turret, but not for ever. After a retarget pause
+                // the timeout has usually passed, so feeding resumes straight away.
+                boolean timedOut = now - startS
+                        > AutoConstants.SHOOT_TIMEOUT_S + AutoConstants.SHOOT_RETARGET_PAUSE_S;
+                ctx.shooting = timedOut || ready(ctx);
+                return false;
+            }
+
+            if (ctx.robot.shotController.state == ShotController.State.SHOOTING) {
                 fedS += dt;
-                return fedS >= feedS;
             }
-            // The sequence gave up (wheel never reached speed) or finished on its own.
-            if (!ctx.robot.shootSequence.isActive()) {
-                return true;
-            }
-            // Still spinning up: give up rather than burn the auto. Only before the first
-            // ball; between balls the wheel is just recovering, so keep going.
-            return fedS == 0
-                    && now - startS > AutoConstants.SHOOT_TIMEOUT_S + AutoConstants.SHOOT_RETARGET_PAUSE_S;
+            return fedS >= feedS;
+        }
+
+        // Wheel near its target speed and turret near its aim.
+        private static boolean ready(AutoContext ctx) {
+            Robot robot = ctx.robot;
+            boolean wheel = robot.shooter.getActualRpm()
+                    >= robot.shooter.getShootRpm() - AutoConstants.SHOOT_READY_RPM;
+            boolean turret = Math.abs(robot.turret.getAngle() - robot.shotSolver.turretAngle)
+                    <= Math.toRadians(AutoConstants.SHOOT_READY_TURRET_DEG);
+            return wheel && turret;
         }
 
         @Override
         public void end(AutoContext ctx) {
-            ctx.robot.shootSequence.cancel();
+            ctx.shooting = false;
             // After a tip the count restarts for the new up CELL, so only count full shots.
             if (fedS > 0 && !ctx.shotInterrupted) {
                 ctx.recordShot(AutoConstants.BALLS_PER_SHOT);
