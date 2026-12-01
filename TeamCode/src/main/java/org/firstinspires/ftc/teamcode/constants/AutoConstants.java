@@ -176,7 +176,7 @@ public class AutoConstants {
     public static double AVG_SPEED_IN_PER_S = 35;
     public static double TURN_S = 0.5;
     public static double CROSS_DETOUR = 1.25;
-    // Lowering the arm, creeping in and raising it again at a FLOWER.
+    // At a FLOWER: lowering the arm, creeping in, backing out and raising it again.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
     public static double BURST_S = 4.5;

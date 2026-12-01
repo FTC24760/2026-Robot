@@ -178,7 +178,8 @@ public final class Steps {
     /**
      * Collect from a FLOWER: drive to a point FLOWER_LINE_UP_IN back from the FLOWER pose,
      * lower the arm there, creep the rest of the way in (short and slow, so it does not
-     * overshoot), raise the arm. The intake runs throughout and is left running.
+     * overshoot), back out to the line-up point with the arm still down, then raise it.
+     * The intake runs throughout and is left running.
      *
      * @param approach the robot pose in front of the FLOWER where it stops to collect
      */
@@ -188,6 +189,7 @@ public final class Steps {
                 driveTo("line up at " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)),
                 flowerArm(true),
                 driveTo("into " + name, approach),
+                driveTo("back out of " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)),
                 flowerArm(false));
     }
 
