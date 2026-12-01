@@ -40,7 +40,7 @@ public final class TripTimes {
 
     /**
      * Drive from {@code from}, collect, drive to {@code next}: the cycle without its burst.
-     * The GARDEN is collected while driving; a FLOWER needs the arm and the shake.
+     * The GARDEN is collected while driving; a FLOWER needs the arm.
      */
     public static double cycleS(CycleSource source, double[] from, double[] next) {
         double[] at = sourceXY(source);
@@ -51,7 +51,7 @@ public final class TripTimes {
             return driveS(from[0], from[1], lx, ly) + driveS(lx, ly, at[0], at[1])
                     + driveS(at[0], at[1], next[0], next[1]);
         }
-        double collect = AutoConstants.FLOWER_ARM_S + AutoConstants.FLOWER_COLLECT_S;
+        double collect = AutoConstants.FLOWER_ARM_S;
         return driveS(from[0], from[1], at[0], at[1]) + collect
                 + driveS(at[0], at[1], next[0], next[1]);
     }

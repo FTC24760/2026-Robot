@@ -176,7 +176,7 @@ public class AutoConstants {
     public static double AVG_SPEED_IN_PER_S = 35;
     public static double TURN_S = 0.5;
     public static double CROSS_DETOUR = 1.25;
-    // Lowering the arm at a FLOWER, on top of FLOWER_COLLECT_S.
+    // Lowering the arm, creeping in and raising it again at a FLOWER.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
     public static double BURST_S = 4.5;
@@ -200,8 +200,6 @@ public class AutoConstants {
     // How far back from the FLOWER pose the robot lines up and lowers the arm, before
     // creeping the rest of the way in.
     public static double FLOWER_LINE_UP_IN = 10;
-    // How long to shift side to side with the arm down at each FLOWER.
-    public static double FLOWER_COLLECT_S = 2.5;
 
     // ---- Shooting zone (ShotZoneGeometry): where a shot can score. ----
     // The zone is the area the shot table is calibrated for: target distance within the

@@ -7,7 +7,6 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
-import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.utils.CellSide;
 import org.firstinspires.ftc.teamcode.utils.ShotController;
@@ -179,8 +178,7 @@ public final class Steps {
     /**
      * Collect from a FLOWER: drive to a point FLOWER_LINE_UP_IN back from the FLOWER pose,
      * lower the arm there, creep the rest of the way in (short and slow, so it does not
-     * overshoot), shake side to side for FLOWER_COLLECT_S, raise the arm. The intake
-     * runs throughout and is left running.
+     * overshoot), raise the arm. The intake runs throughout and is left running.
      *
      * @param approach the robot pose in front of the FLOWER where it stops to collect
      */
@@ -190,7 +188,6 @@ public final class Steps {
                 driveTo("line up at " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)),
                 flowerArm(true),
                 driveTo("into " + name, approach),
-                shiftSideToSide(AutoConstants.FLOWER_COLLECT_S),
                 flowerArm(false));
     }
 
@@ -198,11 +195,6 @@ public final class Steps {
     private static Pose backOff(Pose pose, double inches) {
         double h = pose.heading();
         return new Pose(pose.x() - Math.cos(h) * inches, pose.y() - Math.sin(h) * inches, h);
-    }
-
-    /** Shift side to side in place (see IntakeConstants.FLOWER_SHIFT_IN). */
-    public static AutoStep shiftSideToSide(double seconds) {
-        return new ShiftStep(seconds);
     }
 
     // ---- Background jobs (finish at once; the job keeps running) ----
@@ -518,41 +510,6 @@ public final class Steps {
         @Override
         public String name() {
             return "shoot";
-        }
-    }
-
-    private static final class ShiftStep implements AutoStep {
-        private final double seconds;
-        private double startS;
-        private Pose center;
-
-        ShiftStep(double seconds) {
-            this.seconds = seconds;
-        }
-
-        @Override
-        public void start(AutoContext ctx) {
-            startS = ctx.now();
-            center = ctx.robot.drivetrain.getPose();
-        }
-
-        @Override
-        public boolean update(AutoContext ctx) {
-            ctx.robot.drivetrain.shiftAround(center, IntakeConstants.FLOWER_SHIFT_IN,
-                    IntakeConstants.FLOWER_SHIFT_POWER, IntakeConstants.FLOWER_SHIFT_PERIOD_S,
-                    ctx.now());
-            return ctx.now() - startS >= seconds;
-        }
-
-        @Override
-        public void end(AutoContext ctx) {
-            ctx.robot.drivetrain.endShift();
-            ctx.robot.drivetrain.hold(center);
-        }
-
-        @Override
-        public String name() {
-            return "shift side to side";
         }
     }
 
