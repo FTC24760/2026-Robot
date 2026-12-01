@@ -4,6 +4,9 @@ import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.localization.FusionLocalizer;
+import com.pedropathing.localization.Localizer;
+import com.pedropathing.math.Pose;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
@@ -15,14 +18,33 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.constants.FusionConstants;
 
 public class Constants {
     public static Follower create(HardwareMap h) {
         return new Follower(
-                new PinpointLocalizer(h, localizerConfig),
+                localizer(h),
                 new Mecanum(h, drivetrainConfig),
                 new Foresight(foresightConfig)
         );
+    }
+
+    // The Pinpoint, wrapped in Pedro's FusionLocalizer (a Kalman filter) when
+    // FusionConstants.ENABLED, so camera fixes can correct x and y (utils/VisionLocalizer).
+    // With no fixes it gives the same pose as the Pinpoint alone.
+    private static Localizer localizer(HardwareMap h) {
+        Localizer pinpoint = new PinpointLocalizer(h, localizerConfig);
+        if (!FusionConstants.ENABLED) {
+            return pinpoint;
+        }
+        double start = FusionConstants.START_SIGMA_IN * FusionConstants.START_SIGMA_IN;
+        double camera = FusionConstants.CAMERA_SIGMA_IN * FusionConstants.CAMERA_SIGMA_IN;
+        double drift = FusionConstants.ODOMETRY_VARIANCE_PER_IN;
+        return new FusionLocalizer(pinpoint,
+                new Pose(start, start, 1e-4),     // start uncertainty (heading: Pinpoint's)
+                new Pose(drift, drift, 1e-6),     // growth per inch / radian moved
+                new Pose(camera, camera, 1),      // camera fix (heading is never measured)
+                100);                             // loops of history, covers camera lag
     }
 
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
