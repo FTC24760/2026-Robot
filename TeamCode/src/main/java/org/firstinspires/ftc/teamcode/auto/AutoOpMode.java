@@ -2,10 +2,13 @@ package org.firstinspires.ftc.teamcode.auto;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.CellSide;
 import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
@@ -22,41 +25,40 @@ import org.firstinspires.ftc.teamcode.utils.PoseHandoff;
  *
  * During init, before the match countdown starts (gamepad 1):
  *   d-pad left / right  start preset (where the robot is placed; see StartPreset)
- *   A                   our slot: SOLO / FIRST / SECOND (agreed with the partner)
- *   bumpers             start delay for the SECOND slot, down / up
+ *   A                   our slot: SOLO (sets start A) / PAIR (each robot its own zone)
  *   d-pad up / down     more / fewer collection cycles after the pre-loads
- *   X / B               our LEFT / RIGHT CELL is up (override)
- *   Y                   back to the default, AutoConstants.START_UP_SIDE (RIGHT, which is
- *                       how the manual sets up every match)
+ * Which CELL is up at the start comes only from the camera (else RIGHT, which is how the
+ * manual sets up every match); there is no driver override.
  * The alliance is the OpMode (Auto: Red / Auto: Blue), so the right TeleOp is preselected.
  *
  * Each loop runs the Robot's parts without the gamepads: the routine sets the background
  * jobs in AutoContext (spin-up, intake, flower arm, shooting), ShotSolver aims from
  * odometry at the CELL on the robot's side of the HIVE, and ShotController /
- * Robot.runIntake() do the shooting as in TeleOp. There is no camera: the up CELL is the
- * init choice, changed only by the BALLS_TO_TIP guess (AutoContext.recordShot), and it only
- * decides where the routine drives to shoot.
+ * Robot.runIntake() do the shooting as in TeleOp. The auto owns the Limelight (not part of
+ * Robot): it reads it only to learn which CELL is up (AutoConstants.USE_CAMERA).
  * Choices are kept for the next match (AutoSelection).
  * The rules (G401) forbid touching the controls once the countdown begins.
  */
 public abstract class AutoOpMode extends OpMode {
+    private String lastLoggedStep = "";
+
     private final Alliance alliance;
 
     private Robot robot;
+    // The auto's own Limelight, only for which CELL is up; null without one.
+    private Vision vision;
     private AutoContext ctx;
     private AutoRoutine routine;
     private boolean routineStarted;
 
-    // Driver's choice during init; null means the default (START_UP_SIDE).
-    private CellSide chosenSide;
+    // Which CELL the Limelight last saw up during init; null = nothing seen.
+    private CellSide seenSide;
 
     private final EdgeDetector moreCycles = new EdgeDetector();
     private final EdgeDetector fewerCycles = new EdgeDetector();
     private final EdgeDetector nextPreset = new EdgeDetector();
     private final EdgeDetector previousPreset = new EdgeDetector();
     private final EdgeDetector nextSlot = new EdgeDetector();
-    private final EdgeDetector moreDelay = new EdgeDetector();
-    private final EdgeDetector lessDelay = new EdgeDetector();
 
     protected AutoOpMode(Alliance alliance) {
         this.alliance = alliance;
@@ -69,8 +71,16 @@ public abstract class AutoOpMode extends OpMode {
     public void init() {
         robot = new Robot(this);
         robot.alliance = alliance;
+        if (AutoConstants.USE_CAMERA) {
+            try {
+                vision = new Vision(hardwareMap, alliance);
+            } catch (IllegalArgumentException notConfigured) {
+                vision = null;
+            }
+        }
 
         ctx = new AutoContext(robot, alliance, defaultSide());
+        ctx.hasCamera = vision != null;
         routine = buildRoutine(ctx);
         robot.drivetrain.setPose(routine.startPose(ctx));
         ctx.checkRouteConstants();
@@ -101,23 +111,21 @@ public abstract class AutoOpMode extends OpMode {
 
         if (nextSlot.rose(gamepad1.a)) {
             AutoSelection.slot = AutoSelection.slot.next();
-        }
-        if (moreDelay.rose(gamepad1.right_bumper)) {
-            AutoSelection.startDelayS = Math.min(
-                    AutoSelection.startDelayS + AutoConstants.START_DELAY_STEP_S,
-                    AutoConstants.MAX_START_DELAY_S);
-        }
-        if (lessDelay.rose(gamepad1.left_bumper)) {
-            AutoSelection.startDelayS = Math.max(
-                    AutoSelection.startDelayS - AutoConstants.START_DELAY_STEP_S, 0);
+            // SOLO starts at A; PAIR keeps whichever start the driver picked.
+            StartPreset forSlot = AutoSelection.presetForSlot();
+            if (forSlot != AutoSelection.preset) {
+                AutoSelection.preset = forSlot;
+                robot.drivetrain.setPose(routine.startPose(ctx));
+            }
         }
 
-        if (gamepad1.x) {
-            chosenSide = CellSide.LEFT;
-        } else if (gamepad1.b) {
-            chosenSide = CellSide.RIGHT;
-        } else if (gamepad1.y) {
-            chosenSide = null;
+        // Only read the camera here: nothing may move until the match starts.
+        if (vision != null) {
+            vision.update(System.nanoTime());
+            CellSide seen = seenUpSide(System.nanoTime());
+            if (seen != null) {
+                seenSide = seen;
+            }
         }
 
         telemetry.addLine(routine.getName() + " (" + alliance + ")");
@@ -126,19 +134,27 @@ public abstract class AutoOpMode extends OpMode {
                 AutoSelection.preset, AutoSelection.preset.where,
                 start.x(), start.y(), Math.toDegrees(start.heading()));
         telemetry.addData("Slot", "%s   (A)", AutoSelection.slot);
-        telemetry.addData("Start delay", AutoSelection.slot == AutoSelection.Slot.SECOND
-                ? String.format("%.1f s   (bumpers)", AutoSelection.startDelayS)
-                : "none (only for SECOND)");
+        if (AutoSelection.pair()) {
+            telemetry.addLine(AutoSelection.preset == StartPreset.A
+                    ? "PAIR from A: Zone A only (GARDEN, wall FLOWER); holds fire while our CELL is down"
+                    : "PAIR from B: Zone B only (back FLOWER); waits until the camera sees our CELL up");
+        }
         telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)", ctx.cycles);
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());
-        telemetry.addLine("X = LEFT CELL up, B = RIGHT CELL up, Y = automatic");
         telemetry.addLine("Hands off the controller once the countdown starts (G401)");
         for (String w : ctx.zoneWarnings(AutoSelection.preset, startSide())) {
             telemetry.addLine("!! Outside the shooting zone: " + w);
         }
         if (!ctx.sideWarnings().isEmpty()) {
             telemetry.addLine("!! Route goes past our side of the field (G402): " + ctx.sideWarnings());
+        }
+        if (vision != null) {
+            telemetry.addData("Limelight sees", seenSide == null ? "nothing" : seenSide + " up");
+        } else {
+            telemetry.addLine(AutoConstants.USE_CAMERA
+                    ? "!! No Limelight configured: up CELL from the ball count only"
+                    : "Camera off (USE_CAMERA): up CELL from the ball count only");
         }
         telemetry.update();
     }
@@ -154,6 +170,10 @@ public abstract class AutoOpMode extends OpMode {
     public void loop() {
         robot.beginLoop();
         robot.drivetrain.update();
+        if (vision != null) {
+            vision.update(robot.nowNs);
+            trackUpSide();
+        }
 
         if (!routineStarted) {
             ctx.markStart(ctx.now());
@@ -165,11 +185,11 @@ public abstract class AutoOpMode extends OpMode {
 
         // Background jobs. Shooter before intake, so the intake sees this loop's shot state.
         // The wheel is off (not idling) whenever we are not shooting, e.g. while driving,
-        // to save battery.
-        robot.shooter.state = ctx.spinUp || ctx.shooting
+        // to save battery. In the shooting zone it pre-spins to the table speed.
+        robot.shooter.state = ctx.spinUp || ctx.shooting || prespin()
                 ? Shooter.State.ENABLED : Shooter.State.DISABLED;
         // Turret, wheel speed and hood aim from odometry at the CELL on the robot's side of
-        // the HIVE (ShotSolver); ctx.upSide only decides where the routine drives to shoot.
+        // the HIVE (ShotSolver), as in TeleOp.
         robot.shotSolver.aimTurret = !AutoConstants.LOCK_TURRET_FORWARD;
         robot.shotController.shootPressed = ctx.shooting;
         robot.shotController.update();
@@ -180,7 +200,17 @@ public abstract class AutoOpMode extends OpMode {
         // For TeleOp to start from (the auto can be stopped at any loop).
         PoseHandoff.save(robot.drivetrain.getPose(), alliance);
 
-        telemetry.addData("Auto step", routine.currentStep());
+        String stepName = routine.currentStep();
+        if (!stepName.equals(lastLoggedStep)) {
+            // Times to fill in the planned durations in AutoConstants (AVG_SPEED_IN_PER_S, BURST_S ...).
+            RobotLog.ii("AutoStep", "%5.1f s left: %s", ctx.timeLeft(), stepName);
+            lastLoggedStep = stepName;
+        }
+        telemetry.addData("Auto step", stepName);
+        telemetry.addData("Up CELL", "%s (camera read %s)", ctx.upSide,
+                ctx.lastCellReadS < 0 ? "never"
+                        : String.format("%.0f s ago", ctx.now() - ctx.lastCellReadS));
+        telemetry.addData("Zone", ctx.inZoneNow(ctx.shotSide()) ? "in zone" : "out of zone");
         telemetry.addData("Time left s", "%.1f", ctx.timeLeft());
         robot.updateTelemetry();
     }
@@ -196,22 +226,24 @@ public abstract class AutoOpMode extends OpMode {
         if (robot != null) {
             robot.stop();
         }
+        if (vision != null) {
+            vision.stop();
+        }
+    }
+
+    // Hold the wheel at the table speed while in the zone for the next shot, so it is at
+    // speed when the shot starts. Not while intaking (collecting near the zone edge).
+    private boolean prespin() {
+        return AutoConstants.PRESPIN_IN_ZONE && ctx.intakeState != Intake.State.INTAKE
+                && ctx.inZoneNow(ctx.shotSide());
     }
 
     // Selections that look like a mistake.
     private void addWarnings() {
-        if (AutoSelection.slot == AutoSelection.Slot.SECOND && AutoSelection.startDelayS <= 0) {
-            telemetry.addLine("!! SECOND slot with no delay: we will shoot at the same time as the partner");
-        }
-        // Rough budget: delay, one pre-load burst, the wait before parking, and the park
-        // drive itself. If it does not fit, FullAuto skips the park drive.
-        double burstS = AutoConstants.SHOOT_TIMEOUT_S / 2 + AutoConstants.SHOOT_FEED_S;
-        double needS = AutoSelection.effectiveDelayS() + burstS
-                + AutoConstants.PARK_DELAY_S + AutoConstants.PARK_MIN_TIME_LEFT_S;
-        if (AutoConstants.PARK_ENABLED && needS > AutoConstants.AUTO_LENGTH_S) {
-            telemetry.addLine(String.format(
-                    "!! Delay too long: about %.0f s needed of %.0f, PARK may be skipped",
-                    needS, AutoConstants.AUTO_LENGTH_S));
+        StartPreset forSlot = AutoSelection.presetForSlot();
+        if (forSlot != AutoSelection.preset) {
+            telemetry.addLine("!! " + AutoSelection.slot + " normally starts at " + forSlot
+                    + ", not " + AutoSelection.preset);
         }
     }
 
@@ -220,10 +252,35 @@ public abstract class AutoOpMode extends OpMode {
     }
 
     private CellSide startSide() {
-        return chosenSide != null ? chosenSide : defaultSide();
+        return seenSide != null ? seenSide : defaultSide();
     }
 
     private String sideSource() {
-        return chosenSide != null ? "driver" : "default";
+        return seenSide != null ? "Limelight" : "default";
+    }
+
+    // Follow the HIVE during the auto, e.g. after we or a partner tip it.
+    private void trackUpSide() {
+        // A fresh frame of one of our CELLS, up or down, counts as a read. The two CELLS
+        // are joined, so seeing one facing down also says the other is up.
+        Vision.Fix fix = vision.fix;
+        if (fix != null && fix.sighting.cell.alliance == alliance) {
+            ctx.lastCellReadS = ctx.now();
+            if (!fix.cellUp) {
+                ctx.setUpSide(CellSide.of(alliance, fix.sighting.cell.side).other());
+            }
+        }
+        CellSide seen = seenUpSide(robot.nowNs);
+        if (seen != null) {
+            ctx.setUpSide(seen);
+        }
+    }
+
+    private CellSide seenUpSide(long nowNs) {
+        Vision.HiveTarget target = vision.getTarget(nowNs);
+        if (target == null || !target.cellUp || target.cell.alliance != alliance) {
+            return null;
+        }
+        return CellSide.of(alliance, target.cell.side);
     }
 }
