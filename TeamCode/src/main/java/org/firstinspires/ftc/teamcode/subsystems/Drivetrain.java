@@ -1,5 +1,11 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static java.lang.Math.atan2;
+import static java.lang.Math.cos;
+import static java.lang.Math.hypot;
+import static java.lang.Math.pow;
+import static java.lang.Math.sin;
+
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -9,6 +15,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
 import org.firstinspires.ftc.teamcode.constants.DriveConstants;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.utils.MathUtil;
@@ -40,10 +47,13 @@ public class Drivetrain implements Subsystem {
      * @param rotate  positive = clockwise
      */
     public void driveFieldCentric(double forward, double strafe, double rotate) {
+        double driveHypot = hypot(forward, strafe);
+        driveHypot = pow(driveHypot, ControlsConstants.DRIVE_EXPONENT);
+        double driveAtan = atan2(forward, strafe);
         // Pedro uses left-positive strafe and counter-clockwise-positive rotation.
         DrivePowers powers = ManualDrive.fieldCentric(
-                forward,
-                -strafe,
+                driveHypot * cos(driveAtan),
+                driveHypot * -sin(driveAtan),
                 -rotate,
                 follower.pose().heading()
         );
@@ -62,21 +72,21 @@ public class Drivetrain implements Subsystem {
      * @param faceAway false: the front faces the stick direction; true: the back does
      */
     public void driveFacingStick(double forward, double strafe, boolean faceAway) {
-        if (Math.hypot(forward, strafe) < DriveConstants.FACE_STICK_DEADBAND) {
+        if (hypot(forward, strafe) < DriveConstants.FACE_STICK_DEADBAND) {
             driveFieldCentric(forward, strafe, 0);
             return;
         }
 
         // Field direction of the stick in Pedro's frame: counter-clockwise from forward,
         // strafe positive to the left.
-        double target = Math.atan2(-strafe, forward);
+        double target = atan2(-strafe, forward);
         if (faceAway) {
             target += Math.PI;
         }
         double error = target - follower.pose().heading();
-        error = Math.atan2(Math.sin(error), Math.cos(error));
+        error = atan2(sin(error), cos(error));
 
-        double scale = Math.max(0, Math.cos(error));
+        double scale = Math.max(0, cos(error));
         // driveFieldCentric turns clockwise for positive rotate; the error is counter-clockwise.
         double turn = MathUtil.clamp(DriveConstants.FACE_STICK_KP * error,
                 -DriveConstants.FACE_STICK_MAX_TURN, DriveConstants.FACE_STICK_MAX_TURN);
@@ -125,7 +135,7 @@ public class Drivetrain implements Subsystem {
         Pose now = follower.pose();
         double h = center.heading();
         // How far the robot is to the left of the centre, along its own left.
-        double offset = -(now.x() - center.x()) * Math.sin(h) + (now.y() - center.y()) * Math.cos(h);
+        double offset = -(now.x() - center.x()) * sin(h) + (now.y() - center.y()) * cos(h);
         double half = totalIn / 2.0;
 
         if (shiftSide == 0) {
