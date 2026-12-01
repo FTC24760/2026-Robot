@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 /** Thresholds for turning analog gamepad inputs into on/off controls, and where the
  * TeleOp pose-reset buttons put the robot. */
 public class ControlsConstants {
+    public static double DRIVE_EXPONENT = 1.5;
     // A trigger counts as pressed above this (0 to 1).
     public static double TRIGGER_THRESHOLD = 0.2;
     // The driver's right stick y must pass this (0 to 1), up or down, for face-the-stick

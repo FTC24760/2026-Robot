@@ -18,16 +18,16 @@ public class ShooterConstants {
     // Software velocity controller gains, in motor power per encoder tick/second
     // (not the hub PIDF units). Tuning order: kF, kS, kP, kD, kI, kA.
     // Feedforward power per tick/s. Tune first so steady speed holds with little PID work.
-    public static double kF = 0.00039;
+    public static double kF = 0.0004;
     // Static friction/start power added with feedforward.
 
-    public static double kS = 0.14;
+    public static double kS = 0.13;
 
-    public static double kP = 0.012;
+    public static double kP = 0.009;
     // Integral removes steady-state error. Keep small; too high causes windup.
-    public static double kI = 0.00002;
+    public static double kI = 0.00000;
     // Derivative damps overshoot. Raise slightly if the shooter spikes past target.
-    public static double kD = 0.00005;
+    public static double kD = 0.00000;
     // Feedforward power per tick/s^2 of profiled acceleration.
     public static double kA = 0.0;
     // Max integral accumulator. Lower if the controller stays wound up.
