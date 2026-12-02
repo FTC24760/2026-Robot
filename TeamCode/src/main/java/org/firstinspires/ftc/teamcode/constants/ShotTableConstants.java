@@ -20,7 +20,7 @@ public class ShotTableConstants {
     // Off: always shoot at ShooterConstants.MANUAL_RPM with the hood up.
     public static boolean ENABLED = true;
 
-    public static double DIST_IN_1 = 52.5, RPM_1 = 3350, HOOD_1 = 0.95;
+    public static double DIST_IN_1 = 52.5, RPM_1 = 3200, HOOD_1 = 0.95;
     public static double DIST_IN_2 = 0, RPM_2 = 0, HOOD_2 = 0;
     public static double DIST_IN_3 = 0, RPM_3 = 0, HOOD_3 = 0;
     public static double DIST_IN_4 = 0, RPM_4 = 0, HOOD_4 = 0;

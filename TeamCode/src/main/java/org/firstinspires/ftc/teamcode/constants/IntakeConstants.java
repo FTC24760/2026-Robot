@@ -18,6 +18,7 @@ public class IntakeConstants {
     public static String BLOCKER_SERVO_NAME = "blocker";
 
     public static final DcMotorSimple.Direction TRANSFER_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction INTAKE_DIRECTION = DcMotorSimple.Direction.FORWARD;
     // Scale transfer power by battery voltage so balls reach the shooter at the same
     // speed on a fresh battery as on a tired one.
 
