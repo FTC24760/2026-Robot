@@ -261,6 +261,11 @@ public abstract class AutoOpMode extends OpMode {
 
     // Follow the HIVE during the auto, e.g. after we or a partner tip it.
     private void trackUpSide() {
+        // Just after the assumed first tip (AutoContext.settleTipBelief) the camera may still
+        // see the old CELL up; do not let it undo the tip yet.
+        if (ctx.now() < ctx.cameraIgnoredUntilS) {
+            return;
+        }
         // A fresh frame of one of our CELLS, up or down, counts as a read. The two CELLS
         // are joined, so seeing one facing down also says the other is up.
         Vision.Fix fix = vision.fix;

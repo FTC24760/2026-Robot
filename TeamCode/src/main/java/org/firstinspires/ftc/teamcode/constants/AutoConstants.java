@@ -192,6 +192,13 @@ public class AutoConstants {
     public static int BALLS_FIRST_TIP = 3;
     public static int BALLS_NEXT_TIP = 8;
     public static boolean PREDICT_TIP_WHEN_BLIND = true;
+    // The first burst (4 balls onto the 3 NECTAR) always tips the HIVE, so after it the
+    // auto takes it that the CELL tipped even if the camera still shows it up. For
+    // FIRST_TIP_CAMERA_GRACE_S after that the camera may not change the up CELL (the HIVE is
+    // still swinging, or the camera saw it before it moved); after that the camera rules
+    // again. A large grace means the camera never undoes the first tip.
+    public static boolean ASSUME_FIRST_TIP = true;
+    public static double FIRST_TIP_CAMERA_GRACE_S = 3;
     // If the HIVE tips during a shot, feeding stops and the robot finishes the burst from
     // the other CELL's zone (the turret aims at the CELL on the robot's side).
     public static int BALLS_PER_SHOT = 4;

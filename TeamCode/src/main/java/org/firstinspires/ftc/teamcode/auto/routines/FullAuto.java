@@ -195,7 +195,8 @@ public final class FullAuto {
                                 && chooseSource(c, c.cycleIndex) != null,
                         awaitTip("watch for tip", AutoConstants.TIP_WATCH_S),
                         null),
-                // No camera read since the burst: believe the ball count (3, then 8).
+                // First burst: take it that it tipped (ASSUME_FIRST_TIP). Later: with no camera
+                // read since the burst, believe the ball count (8).
                 instant("tip belief", AutoContext::settleTipBelief));
     }
 }

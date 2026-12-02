@@ -122,12 +122,20 @@ public class AutoContext {
     }
 
     /**
-     * After a burst (and the tip watch): if the camera read the HIVE after the burst, it
-     * decides; a CELL it still shows up means the balls missed, so the count is capped below
-     * the threshold. With no read since the burst, believe the count and take it that the
-     * CELL tipped. A seen tip has already reset the count (setUpSide).
+     * After a burst (and the tip watch). The first burst that reaches BALLS_FIRST_TIP is
+     * always taken as a tip (ASSUME_FIRST_TIP), whatever the camera shows, and the camera is
+     * ignored for FIRST_TIP_CAMERA_GRACE_S. Later: if the camera read the HIVE after the
+     * burst, it decides; a CELL it still shows up means the balls missed, so the count is
+     * capped below the threshold. With no read since the burst, believe the count and take
+     * it that the CELL tipped. A seen tip has already reset the count (setUpSide).
      */
     public void settleTipBelief() {
+        if (AutoConstants.ASSUME_FIRST_TIP && tips == 0
+                && ballsSinceTip >= AutoConstants.BALLS_FIRST_TIP) {
+            setUpSide(upSide.other());
+            cameraIgnoredUntilS = now() + AutoConstants.FIRST_TIP_CAMERA_GRACE_S;
+            return;
+        }
         boolean read = lastCellReadS > burstEndS && burstEndS > 0;
         if (read) {
             if (ballsSinceTip >= ballsToTip()) {
@@ -145,10 +153,14 @@ public class AutoContext {
         tips = 0;
         ballsSinceTip = 0;
         burstEndS = 0;
+        cameraIgnoredUntilS = -1;
         cycleIndex = 0;
         java.util.Arrays.fill(sourceUsed, false);
         chosenSource = null;
     }
+
+    /** Until this time (ctx.now()) the camera may not change upSide (after ASSUME_FIRST_TIP). */
+    public double cameraIgnoredUntilS = -1;
 
     /** When (ctx.now()) the camera last read one of our CELLS, up or down; -1 = never. */
     public double lastCellReadS = -1;
