@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.utils.FieldPoses;
 import org.firstinspires.ftc.teamcode.utils.HubManager;
 import org.firstinspires.ftc.teamcode.utils.ShotController;
 import org.firstinspires.ftc.teamcode.utils.ShotSolver;
+import org.firstinspires.ftc.teamcode.utils.VisionLocalizer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,6 +74,9 @@ public class Robot {
 
     public ShotSolver shotSolver;
     public ShotController shotController;
+    // Camera corrections to the odometry pose; null unless enableVisionFusion() found a
+    // Limelight and FusionConstants.ENABLED.
+    public VisionLocalizer visionLocalizer;
 
     Controls controls;
 
@@ -110,6 +114,14 @@ public class Robot {
         controls = new Controls(opMode);
     }
 
+    /**
+     * Correct the odometry pose from the Limelight whenever it sees our up CELL (TeleOp).
+     * Call after setting alliance. Without a Limelight or with fusion off, does nothing.
+     */
+    public void enableVisionFusion() {
+        visionLocalizer = VisionLocalizer.create(this, hardwareMap);
+    }
+
     public void start() {
         shooter.state = Shooter.State.ENABLED;
     }
@@ -117,6 +129,8 @@ public class Robot {
         beginLoop();
         controls.update();
         runDrive();
+        if (visionLocalizer != null)
+            visionLocalizer.update();
         runResetPose();
         runShotController();
         runIntake();
@@ -237,6 +251,8 @@ public class Robot {
 
     public void updateTelemetry() {
         shotController.addTelemetry(telemetry);
+        if (visionLocalizer != null)
+            visionLocalizer.addTelemetry(telemetry);
         for (Subsystem subsystem : subsystems) {
             subsystem.addTelemetry(telemetry);
         }
@@ -247,5 +263,7 @@ public class Robot {
         for (Subsystem subsystem : subsystems) {
             subsystem.stop();
         }
+        if (visionLocalizer != null)
+            visionLocalizer.stop();
     }
 }
