@@ -26,6 +26,8 @@ import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
  *   Y                flower arm toggle
  *   d-pad right/left robot is at the reset spot on our right / left (as the drivers see
  *                    it; ControlsConstants.RESET_*): reset the pose there
+ *   back / share     robot is squared up facing away from us: reset the heading only
+ *                    (ControlsConstants.RESET_HEADING_H); x / y stay as they are
  *
  * Operator (gamepad 2):
  *   right stick x    manual turret
@@ -43,6 +45,7 @@ public class Controls {
     private final EdgeDetector flowerToggle = new EdgeDetector();
     private final EdgeDetector resetPoseRight = new EdgeDetector();
     private final EdgeDetector resetPoseLeft = new EdgeDetector();
+    private final EdgeDetector resetHeading = new EdgeDetector();
     private final EdgeDetector shotModeToggle = new EdgeDetector();
     private final EdgeDetector manualRpmUp = new EdgeDetector();
     private final EdgeDetector manualRpmDown = new EdgeDetector();
@@ -53,6 +56,7 @@ public class Controls {
     // True only on the loop a button goes down. Set by update().
     public boolean resetPoseRightPressed;
     public boolean resetPoseLeftPressed;
+    public boolean resetHeadingPressed;
     public boolean flowerTogglePressed;
     public boolean shotModeTogglePressed;
     public double manualTurret() {return operator.right_stick_x;}
@@ -83,6 +87,7 @@ public class Controls {
         flowerTogglePressed = flowerToggle.rose(driver.y || operator.y);
         resetPoseRightPressed = resetPoseRight.rose(driver.dpad_right || operator.dpad_right);
         resetPoseLeftPressed = resetPoseLeft.rose(driver.dpad_left || operator.dpad_left);
+        resetHeadingPressed = resetHeading.rose(driver.back || driver.share);
         shotModeTogglePressed = shotModeToggle.rose(operator.right_stick_button);
         if (manualRpmUp.rose(operator.dpad_up))
             shooterRPMOffset += ControlsConstants.MANUAL_RPM_STEP;

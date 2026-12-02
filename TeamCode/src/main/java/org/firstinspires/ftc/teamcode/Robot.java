@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -36,7 +37,8 @@ import java.util.List;
  *   3. runDrive(): field-centric drive from gamepad 1 (or face-the-stick drive while the
  *      right stick is held up / down), plus odometry
  *   4. runResetPose(): d-pad right / left (either gamepad) put the pose back to the reset
- *      spot on the drivers' right / left (ControlsConstants.RESET_*)
+ *      spot on the drivers' right / left (ControlsConstants.RESET_*); driver back / share
+ *      resets the heading only (robot squared up facing away from the drivers)
  *   5. runShotController(): shot mode, manual turret, shoot button -> ShotController
  *   6. runIntake(): intake roller, transfer and blocker from the trigger and shot state
  *   7. runFlowerArm(): Y toggles the flower arm up / down
@@ -176,12 +178,20 @@ public class Robot {
 
     // D-pad right / left on either gamepad: the robot is at the reset spot on the drivers'
     // right / left (ControlsConstants.RESET_RIGHT_* / RESET_LEFT_*), so put the pose back
-    // there. Use it when odometry has drifted and the aim is off.
+    // there. Use it when odometry has drifted and the aim is off. Driver back / share only
+    // fixes the heading (ControlsConstants.RESET_HEADING_H) for when field-centric drive is
+    // off but the robot isn't at a reset spot.
     private void runResetPose() {
         if (controls.resetPoseRightPressed) {
             drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetRight()));
         } else if (controls.resetPoseLeftPressed) {
             drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetLeft()));
+        } else if (controls.resetHeadingPressed) {
+            // Robot is squared up, front away from the drivers: fix the heading, keep x / y.
+            Pose now = drivetrain.getPose();
+            double heading = FieldPoses.forAlliance(alliance,
+                    new Pose(0, 0, Math.toRadians(ControlsConstants.RESET_HEADING_H))).heading();
+            drivetrain.setPose(new Pose(now.x(), now.y(), heading));
         }
     }
 

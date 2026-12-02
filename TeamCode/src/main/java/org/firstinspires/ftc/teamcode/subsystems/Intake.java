@@ -41,6 +41,7 @@ public class Intake implements Subsystem {
         blockerServo = hardwareMap.get(Servo.class, IntakeConstants.BLOCKER_SERVO_NAME);
 
         transferMotor.setDirection(IntakeConstants.TRANSFER_DIRECTION);
+        intakeMotor.setDirection(IntakeConstants.INTAKE_DIRECTION);
 
         blockerServo.setPosition(IntakeConstants.BLOCKER_CLOSED_POSITION);
     }

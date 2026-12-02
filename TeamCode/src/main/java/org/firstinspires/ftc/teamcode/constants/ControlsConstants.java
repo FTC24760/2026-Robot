@@ -25,6 +25,12 @@ public class ControlsConstants {
     public static double RESET_LEFT_X = 61.5, RESET_LEFT_Y = 135.5, RESET_LEFT_H = 180;
     public static double RESET_RIGHT_X = 59, RESET_RIGHT_Y = 8.5, RESET_RIGHT_H = 180;
 
+    // Heading reset (driver back / share): the heading, degrees, red field frame, the robot
+    // is given when its FRONT points straight away from the drivers. Only the heading is
+    // reset (x / y are kept), so field-centric "forward" is fixed at once; aim stays right
+    // only as far as the robot really was square. Blue adds 180 (FieldPoses).
+    public static double RESET_HEADING_H = 0;
+
     // Red-side poses (heading converted to radians); Robot turns them for blue.
     public static Pose resetLeft() {
         return new Pose(RESET_LEFT_X, RESET_LEFT_Y, Math.toRadians(RESET_LEFT_H));
