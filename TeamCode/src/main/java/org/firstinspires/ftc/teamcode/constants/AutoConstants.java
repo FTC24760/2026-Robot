@@ -53,10 +53,14 @@ public class AutoConstants {
     // the start and the pre-loads go from here (both are inside the shooting zone). Legal
     // starts (G304): touching the wall, inside our columns (red x <= 72), clear of the
     // GARDEN, LOADING ZONE and FLOWER volumes.
-    // A: audience wall, facing the AUDIENCE (RIGHT) CELL. Footprint x 50.5..67.5, y 0..18.
-    public static double START_A_X = 59, START_A_Y = 9, START_A_H = 90;
-    // B: far wall, facing the FAR (LEFT) CELL. The FLOWER there spans x 45..51 and column C
-    // ends at x 72, so the centre must be 59.5..63.5 (footprint 53..70 at 61.5).
+    // Both are in the TILE in front of our HIVE (column C, x 48..72, centre 60).
+    // A: audience wall, facing the AUDIENCE (RIGHT) CELL. Tile centre: footprint
+    // x 51.5..68.5, y 0..18.
+    public static double START_A_X = 60, START_A_Y = 9, START_A_H = 90;
+    // B: far wall, facing the FAR (LEFT) CELL. The FLOWER there spans x 45..51 (read off
+    // the manual's figure, about +/-2 in), so at the tile centre the footprint would clear
+    // it by only 0.5 in. 61.5 (footprint 53..70) leaves 2 in to the FLOWER and 2 in to
+    // column D (x 72): place the robot 1.5 in right of the tile centre, as our drivers see it.
     public static double START_B_X = 61.5, START_B_Y = 135, START_B_H = 270;
 
     // ---- Where to shoot from: anywhere in the shooting zone (auto/ZoneTargets). ----
@@ -83,18 +87,26 @@ public class AutoConstants {
     public static double WALL_TURN_CLEAR_IN = 13.5;
     public static double WALL_TURN_MAX_DEG = 2;
 
-    // FLOWER poses are where the robot STOPS to collect. It lines up FLOWER_LINE_UP_IN
-    // further back first, lowers the arm there, then creeps in. If it still goes in too
-    // far, move these back (away from the FLOWER).
+    // FLOWER poses are where the robot STOPS to collect, front facing the FLOWER. It first
+    // stops FLOWER_LINE_UP_IN further back, lowers the arm there and waits
+    // FLOWER_ARM_DOWN_S for it to come down, then creeps in. Gaps below are from the robot
+    // FRONT to the FLOWER, taking the FLOWER as sticking out about 6 in from the wall
+    // (CALIBRATE: measure it). If the robot still goes in too far, move these back
+    // (away from the FLOWER).
 
-    // In front of the FLOWER on our wall (the left one from the start), ready to collect.
+    // In front of the FLOWER on our wall (x 0, y 48), facing it. Front at x 10: about
+    // 4 in from the FLOWER at the stop, 14 in where the arm is lowered.
     public static double WALL_FLOWER_X = 19, WALL_FLOWER_Y = 48, WALL_FLOWER_H = 180;
 
-    // In front of the FLOWER on the far (back) wall, ready to collect.
+    // In front of the FLOWER on the far wall (x 48, y 144), facing it. Front at y 134:
+    // about 4 in from the FLOWER at the stop, 14 in where the arm is lowered.
     public static double BACK_FLOWER_X = 48, BACK_FLOWER_Y = 125, BACK_FLOWER_H = 90;
 
     // GARDEN: line up against the audience wall at GARDEN_LEAD_IN_X, then drive straight
     // along it with the intake running until the front reaches our wall.
+    // OFF: collecting from it was unreliable. While off, the GARDEN is never chosen as a
+    // cycle source (SOLO or PAIR); the next source in the list takes its place.
+    public static boolean GARDEN_ENABLED = false;
     public static double GARDEN_X = 9, GARDEN_Y = 8.5, GARDEN_H = 180;
     public static double GARDEN_LEAD_IN_X = 32;
 
@@ -176,7 +188,8 @@ public class AutoConstants {
     public static double AVG_SPEED_IN_PER_S = 35;
     public static double TURN_S = 0.5;
     public static double CROSS_DETOUR = 1.25;
-    // At a FLOWER: lowering the arm, creeping in, backing out and raising it again.
+    // At a FLOWER, besides the arm waits (FLOWER_ARM_DOWN_S, FLOWER_ARM_UP_S): creeping in
+    // and backing out.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
     public static double BURST_S = 4.5;
@@ -205,8 +218,15 @@ public class AutoConstants {
 
     // ---- FLOWER collection. ----
     // How far back from the FLOWER pose the robot lines up and lowers the arm, before
-    // creeping the rest of the way in.
+    // creeping the rest of the way in, and backs out to afterwards. Keep the front at least
+    // 8-10 in from the FLOWER here so the arm comes down clear of it.
     public static double FLOWER_LINE_UP_IN = 10;
+    // The arm is lowered and raised on a string, slowly. Wait FLOWER_ARM_DOWN_S after
+    // lowering it before creeping in (CALIBRATE: time it down and add a margin). On the
+    // way out the arm only needs to start lifting off the FLOWER: after FLOWER_ARM_UP_S
+    // the robot backs straight out FLOWER_LINE_UP_IN while the arm keeps rising.
+    public static double FLOWER_ARM_DOWN_S = 1.5;
+    public static double FLOWER_ARM_UP_S = 0.3;
 
     // ---- Shooting zone (ShotZoneGeometry): where a shot can score. ----
     // The zone is the area the shot table is calibrated for: target distance within the

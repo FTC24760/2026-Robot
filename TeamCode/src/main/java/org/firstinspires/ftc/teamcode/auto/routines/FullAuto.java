@@ -93,14 +93,27 @@ public final class FullAuto {
     }
 
     // The source for this cycle (0, 1, 2) in our slot. Read when a step starts, because
-    // the slot is picked in the init menu after the routine is built.
+    // the slot is picked in the init menu after the routine is built. While the GARDEN is
+    // off it is left out of the list, so the later sources move up a place.
     private static CycleSource sourceFor(int index) {
+        CycleSource[] list;
         if (!AutoSelection.pair()) {
-            return AutoConstants.SOLO_SOURCES[index];
+            list = AutoConstants.SOLO_SOURCES;
+        } else {
+            // PAIR: only our side's sources, nearest first.
+            list = AutoSelection.preset == StartPreset.A
+                    ? AutoConstants.PAIR_A_SOURCES : AutoConstants.PAIR_B_SOURCES;
         }
-        // PAIR: only our side's sources, nearest first.
-        return AutoSelection.preset == StartPreset.A
-                ? AutoConstants.PAIR_A_SOURCES[index] : AutoConstants.PAIR_B_SOURCES[index];
+        int n = 0;
+        for (CycleSource source : list) {
+            if (source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED) {
+                continue;
+            }
+            if (n++ == index) {
+                return source;
+            }
+        }
+        return CycleSource.NONE;
     }
 
     /**
@@ -123,7 +136,8 @@ public final class FullAuto {
         CycleSource best = null;
         double bestS = Double.MAX_VALUE;
         for (CycleSource source : candidates) {
-            if (source == CycleSource.NONE || c.sourceUsed[source.ordinal()]) {
+            if (source == CycleSource.NONE || c.sourceUsed[source.ordinal()]
+                    || (source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED)) {
                 continue;
             }
             double[] at = TripTimes.sourceXY(source);

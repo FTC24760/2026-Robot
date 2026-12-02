@@ -20,10 +20,9 @@ public class ControlsConstants {
     // way its FRONT faces when the robot is placed at the reset spot on the drivers' right /
     // left. Written for red in the field frame described in AutoConstants (inches, degrees);
     // blue is worked out automatically (FieldPoses), so right / left stay the drivers' own.
-    // Defaults are AUTO's start presets A / B: side on against the wall, front facing our
-    // alliance wall.
-    public static double RESET_LEFT_X = 61.5, RESET_LEFT_Y = 135.5, RESET_LEFT_H = 180;
-    public static double RESET_RIGHT_X = 59, RESET_RIGHT_Y = 8.5, RESET_RIGHT_H = 180;
+    // Defaults are AUTO's start presets A / B: back against the wall, front facing the HIVE.
+    public static double RESET_LEFT_X = 61.5, RESET_LEFT_Y = 135, RESET_LEFT_H = 270;
+    public static double RESET_RIGHT_X = 60, RESET_RIGHT_Y = 9, RESET_RIGHT_H = 90;
 
     // Heading reset (driver back / share): the heading, degrees, red field frame, the robot
     // is given when its FRONT points straight away from the drivers. Only the heading is

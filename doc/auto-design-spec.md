@@ -23,6 +23,8 @@ All numbers are placeholders until measured on the robot.
 - **Time budget:** a cycle starts only if collecting, the shot, the drive to park and a margin all fit in the time left.
 - **End of auto:** with `RESERVE_TIME_LEFT_S` (6 s) left, whatever is running is dropped and the robot parks.
 - **Turning near walls:** the robot never turns with its centre closer than `WALL_TURN_CLEAR_IN` (13.5 in) to a wall. It moves straight off the wall first, or finishes the turn before moving in.
+- **GARDEN off:** `GARDEN_ENABLED` is false (collecting there was unreliable), so the GARDEN is never chosen and the routes below skip it; the next source moves up. Turn it on to get the GARDEN steps back.
+- **At a FLOWER:** stop `FLOWER_LINE_UP_IN` short, lower the arm and wait `FLOWER_ARM_DOWN_S` (it is on a string and slow), creep in, start raising the arm, and after `FLOWER_ARM_UP_S` back straight out while it finishes rising. No side-to-side shake.
 
 ### SOLO (start A)
 
@@ -67,10 +69,10 @@ Cost: with a weak partner, tip 2 depends on the partner putting 8 balls into Zon
 
 | Preset | Pose (x, y, deg) | Footprint | Notes |
 |---|---|---|---|
-| A | (59, 9, 90) | x 50.5-67.5, y 0-18 | audience wall, back to the wall, facing the AUDIENCE (RIGHT) CELL 52 in away; clear of GARDEN and LOADING ZONE |
+| A | (60, 9, 90) | x 51.5-68.5, y 0-18 | audience wall, back to the wall, centred in the tile, facing the AUDIENCE (RIGHT) CELL 52 in away; clear of GARDEN and LOADING ZONE |
 | B | (61.5, 135, 270) | x 53-70, y 126-144 | far wall, back to the wall, facing the FAR (LEFT) CELL 47 in away; FLOWER at x 45-51 and column C (<= 72) allow centre x 59.5-63.5 |
 
-Blue: A -> (85, 135, 270); B -> (82.5, 9, 90). Both starts face the HIVE so the fixed camera watches it from the start, and both are inside the shooting zone for the CELL they face (B only just: 47 in against a 46.5 in edge with the current shot table).
+Blue: A -> (84, 135, 270); B -> (82.5, 9, 90). Both starts face the HIVE so the fixed camera watches it from the start, and both are inside the shooting zone for the CELL they face (B only just: 47 in against a 46.5 in edge with the current shot table).
 
 ## Init menu (gamepad 1, in `init_loop`)
 

@@ -139,7 +139,8 @@ public abstract class AutoOpMode extends OpMode {
                     ? "PAIR from A: Zone A only (GARDEN, wall FLOWER); holds fire while our CELL is down"
                     : "PAIR from B: Zone B only (back FLOWER); waits until the camera sees our CELL up");
         }
-        telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)", ctx.cycles);
+        telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)%s", ctx.cycles,
+                AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());
         telemetry.addLine("Hands off the controller once the countdown starts (G401)");
