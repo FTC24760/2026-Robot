@@ -50,10 +50,14 @@ public class Drivetrain implements Subsystem {
         double driveHypot = hypot(forward, strafe);
         driveHypot = pow(driveHypot, ControlsConstants.DRIVE_EXPONENT);
         double driveAtan = atan2(forward, strafe);
-        // Pedro uses left-positive strafe and counter-clockwise-positive rotation.
+        // Field vector in the field frame (AutoConstants): +X is away from red's drivers,
+        // +Y is to their left. So stick forward -> +X and stick right -> -Y. (It used to
+        // pass strafe as X and -forward as Y: a quarter turn off, so after a heading reset
+        // forward drove right and right drove forward.) Blue's sticks are flipped in Robot.
+        // Pedro uses counter-clockwise-positive rotation.
         DrivePowers powers = ManualDrive.fieldCentric(
-                driveHypot * cos(driveAtan),
-                driveHypot * -sin(driveAtan),
+                driveHypot * sin(driveAtan),
+                driveHypot * -cos(driveAtan),
                 -rotate,
                 follower.pose().heading()
         );
@@ -113,6 +117,18 @@ public class Drivetrain implements Subsystem {
     /** True while a path is still being followed. */
     public boolean isBusy() {
         return follower.isBusy();
+    }
+
+    /**
+     * Raw robot-centric drive for an auto (no path, no easing). Call every loop; call
+     * hold() afterwards to stop.
+     *
+     * @param forward    positive = robot front
+     * @param strafeLeft positive = robot left
+     * @param turnCcw    positive = counter-clockwise
+     */
+    public void driveRobotCentric(double forward, double strafeLeft, double turnCcw) {
+        follower.manual(new DrivePowers(forward, strafeLeft, turnCcw));
     }
 
     /** Drive to a pose and hold it against being pushed. */

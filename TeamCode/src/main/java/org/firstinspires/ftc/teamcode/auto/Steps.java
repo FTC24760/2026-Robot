@@ -22,7 +22,6 @@ import java.util.function.Predicate;
 /**
  * Ready-made steps. A routine is a list of these:
  *
- *   spinUp(true),
  *   driveTo("to shot", ctx -> ctx.pose(48, 96, 135)),
  *   shoot(),
  *   intake(Intake.State.INTAKE),
@@ -64,26 +63,12 @@ public final class Steps {
      * never done near a wall (WALL_TURN_CLEAR_IN): a drive that starts against a wall with
      * a turn first moves straight off it, and one that ends against a wall finishes its
      * turn first and then moves straight in.
-     */
-    public static AutoStep driveTo(String name, Function<AutoContext, Pose> target) {
-        return driveTo(name, target, false);
-    }
-
-    /**
-     * Like {@link #driveTo(String, Function)}. With {@code shooterOff}, the shooter is
-     * switched off just before the robot moves, to save battery; if the drive is skipped
-     * (already there) the shooter is left as it was, so it never flicks off and on.
      *
      * Already there (within ALREADY_THERE_IN / _DEG): the drivetrain is not touched at
      * all. A tiny path makes Pedro jerk the robot while it corrects odometry noise.
      */
-    public static AutoStep driveTo(String name, Function<AutoContext, Pose> target,
-                                   boolean shooterOff) {
-        AutoStep drive = drivePath(name, target);
-        if (shooterOff) {
-            drive = sequence(name, spinUp(false), drive);
-        }
-        return when(name, ctx -> !alreadyAt(ctx, target.apply(ctx)), drive, null);
+    public static AutoStep driveTo(String name, Function<AutoContext, Pose> target) {
+        return when(name, ctx -> !alreadyAt(ctx, target.apply(ctx)), drivePath(name, target), null);
     }
 
     private static boolean alreadyAt(AutoContext ctx, Pose to) {
@@ -176,24 +161,26 @@ public final class Steps {
     // ---- FLOWERS ----
 
     /**
-     * Collect from a FLOWER: drive to a point FLOWER_LINE_UP_IN back from the FLOWER pose,
-     * lower the arm there and wait FLOWER_ARM_DOWN_S for it, creep the rest of the way in
-     * (short and slow, so it does not overshoot), start raising the arm, and after
-     * FLOWER_ARM_UP_S back straight out to the line-up point while it finishes rising.
-     * The intake runs throughout and is left running.
+     * Collect from a FLOWER. The arm starts down FLOWER_ARM_DELAY_S after the robot sets
+     * off, so it lowers while driving to the line-up point FLOWER_LINE_UP_IN back from the FLOWER pose. There it
+     * waits only for whatever is left of FLOWER_ARM_DOWN_S, then pushes straight in under
+     * fixed power (no path easing), sits FLOWER_COLLECT_S, pushes back
+     * FLOWER_BACK_ARM_DOWN_IN with the arm still down, and starts raising the arm: it keeps
+     * rising while the robot drives on to the shot. The intake runs throughout and is left
+     * running.
      *
      * @param approach the robot pose in front of the FLOWER where it stops to collect
      */
     public static AutoStep collectFromFlower(String name, Function<AutoContext, Pose> approach) {
         return sequence(name,
                 intake(Intake.State.INTAKE),
+                flowerArmDownAfter(AutoConstants.FLOWER_ARM_DELAY_S),
                 driveTo("line up at " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)),
-                flowerArm(true),
-                waitSeconds(AutoConstants.FLOWER_ARM_DOWN_S),
-                driveTo("into " + name, approach),
-                flowerArm(false),
-                waitSeconds(AutoConstants.FLOWER_ARM_UP_S),
-                driveTo("back out of " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_LINE_UP_IN)));
+                awaitArmDown("arm down at " + name),
+                pushTo("into " + name, approach),
+                waitSeconds(AutoConstants.FLOWER_COLLECT_S),
+                pushTo("back off " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_BACK_ARM_DOWN_IN)),
+                flowerArm(false));
     }
 
     // A pose moved straight back (opposite to where it faces) by the given distance.
@@ -204,17 +191,108 @@ public final class Steps {
 
     // ---- Background jobs (finish at once; the job keeps running) ----
 
-    /** Hold the shooter at speed in the background, e.g. while driving to a shot. */
-    public static AutoStep spinUp(boolean on) {
-        return instant("spin up " + (on ? "on" : "off"), ctx -> ctx.spinUp = on);
-    }
-
     public static AutoStep intake(Intake.State state) {
         return instant("intake " + state, ctx -> ctx.intakeState = state);
     }
 
     public static AutoStep flowerArm(boolean down) {
-        return instant("flower arm " + (down ? "down" : "up"), ctx -> ctx.flowerDown = down);
+        return instant("flower arm " + (down ? "down" : "up"), ctx -> {
+            if (down && !ctx.flowerDown) {
+                ctx.flowerLoweredS = ctx.now();
+            }
+            ctx.flowerDown = down;
+            ctx.flowerDownAtS = Double.NaN;
+        });
+    }
+
+    /**
+     * Lower the flower arm {@code delayS} from now, in the background (the next steps,
+     * e.g. a drive, run meanwhile). awaitArmDown() waits for it.
+     */
+    public static AutoStep flowerArmDownAfter(double delayS) {
+        return instant("flower arm down in " + delayS + " s", ctx -> {
+            if (!ctx.flowerDown) {
+                ctx.flowerDownAtS = ctx.now() + delayS;
+            }
+        });
+    }
+
+    /** Wait until the flower arm is down and has had FLOWER_ARM_DOWN_S since it was lowered. */
+    public static AutoStep awaitArmDown(String name) {
+        return new AutoStep() {
+            @Override
+            public void start(AutoContext ctx) {
+            }
+
+            @Override
+            public boolean update(AutoContext ctx) {
+                return ctx.flowerDown && Double.isNaN(ctx.flowerDownAtS)
+                        && ctx.now() - ctx.flowerLoweredS >= AutoConstants.FLOWER_ARM_DOWN_S;
+            }
+
+            @Override
+            public String name() {
+                return name;
+            }
+        };
+    }
+
+    /**
+     * Drive straight (forward or backward along the target's heading) to a pose close by
+     * under fixed power FLOWER_PUSH_POWER: no path, so no easing in at the end. Small
+     * corrections keep it on the line and at the heading. Stops once the target is reached
+     * (or after FLOWER_PUSH_TIMEOUT_S) and holds the target pose.
+     */
+    public static AutoStep pushTo(String name, Function<AutoContext, Pose> target) {
+        return new AutoStep() {
+            private Pose to;
+            private double startS;
+            private double sign;
+
+            // Distance to the target along its heading (positive = ahead).
+            private double along(Pose p) {
+                double h = to.heading();
+                return (to.x() - p.x()) * Math.cos(h) + (to.y() - p.y()) * Math.sin(h);
+            }
+
+            @Override
+            public void start(AutoContext ctx) {
+                to = target.apply(ctx);
+                startS = ctx.now();
+                sign = Math.signum(along(ctx.robot.drivetrain.getPose()));
+            }
+
+            @Override
+            public boolean update(AutoContext ctx) {
+                Pose p = ctx.robot.drivetrain.getPose();
+                if (sign == 0 || sign * along(p) <= AutoConstants.FLOWER_PUSH_DONE_IN
+                        || ctx.now() - startS > AutoConstants.FLOWER_PUSH_TIMEOUT_S) {
+                    return true;
+                }
+                double h = p.heading();
+                double dx = to.x() - p.x();
+                double dy = to.y() - p.y();
+                // Off the line, in the robot's frame (left positive), and heading error.
+                double left = -dx * Math.sin(h) + dy * Math.cos(h);
+                double turn = Math.atan2(Math.sin(to.heading() - h), Math.cos(to.heading() - h));
+                double k = AutoConstants.FLOWER_PUSH_CORRECTION;
+                ctx.robot.drivetrain.driveRobotCentric(
+                        sign * AutoConstants.FLOWER_PUSH_POWER,
+                        Math.max(-0.3, Math.min(0.3, k * left)),
+                        Math.max(-0.3, Math.min(0.3, 4 * k * turn)));
+                return false;
+            }
+
+            @Override
+            public void end(AutoContext ctx) {
+                ctx.robot.drivetrain.hold(to);
+            }
+
+            @Override
+            public String name() {
+                return name;
+            }
+        };
     }
 
     // ---- Timing and choices ----
@@ -248,7 +326,7 @@ public final class Steps {
      * Otherwise drive to the nearest usable zone point (ZoneTargets), facing the CELL. If the
      * camera sees the up CELL change on the way, go to the other CELL's zone (at most
      * MAX_REDIRECTS times). PAIR: wait there while our CELL is down. Follow it with shoot(),
-     * which waits for the wheel as TeleOp does (ShotController).
+     * which waits for the wheel to reach speed before firing.
      */
     public static AutoStep toZone() {
         return new ZoneApproachStep();
@@ -378,7 +456,9 @@ public final class Steps {
         private void plan(AutoContext ctx) {
             ctx.plannedSide = ctx.shotSide();
             ctx.tripStartS = ctx.now();
-            Pose target = ctx.inZoneNow(ctx.plannedSide) ? null : zoneTargetPose(ctx, ctx.plannedSide);
+            // Fixed spots: always go to the spot (driveTo skips it if already there).
+            Pose target = !AutoConstants.FIXED_SHOT_SPOTS && ctx.inZoneNow(ctx.plannedSide)
+                    ? null : zoneTargetPose(ctx, ctx.plannedSide);
             if (target == null) {
                 // In the zone already, or no usable point: shoot from here.
                 drive = null;
@@ -442,9 +522,13 @@ public final class Steps {
     private static final class ShootStep implements AutoStep {
         private final double feedS;
         private double startS;
+        // Holding fire until the wheel is at speed (ShotController does not check it yet:
+        // Shooter.isAtTargetRpm() is a placeholder).
+        private boolean spinningUp;
         private double fedS;
         private double lastS;
         private CellSide aimedAt;
+        private AutoContext ctx0;
         // Balls fed when the HIVE tipped mid-burst, estimated from the feeding time (-1 = it
         // did not tip).
         private int fedAtTip;
@@ -455,13 +539,21 @@ public final class Steps {
 
         @Override
         public void start(AutoContext ctx) {
+            ctx0 = ctx;
             startS = ctx.now();
             lastS = startS;
             fedS = 0;
             aimedAt = ctx.upSide;
             ctx.shotInterrupted = false;
             fedAtTip = -1;
-            ctx.shooting = true;
+            spinningUp = true;
+            ctx.shooting = false;
+        }
+
+        private static boolean wheelReady(AutoContext ctx) {
+            double target = ctx.robot.shooter.getTargetRpm();
+            return target > 0
+                    && ctx.robot.shooter.getActualRpm() >= target - AutoConstants.SPINUP_TOLERANCE_RPM;
         }
 
         @Override
@@ -476,6 +568,17 @@ public final class Steps {
                 ctx.shooting = false;
                 ctx.shotInterrupted = true;
                 return true;
+            }
+
+            // Wait for the wheel (at most SPINUP_MAX_S, then fire anyway). The give-up
+            // timeout counts from when we start firing.
+            if (spinningUp) {
+                if (!wheelReady(ctx) && now - startS < AutoConstants.SPINUP_MAX_S) {
+                    return false;
+                }
+                spinningUp = false;
+                startS = now;
+                ctx.shooting = true;
             }
 
             if (ctx.robot.shotController.state == ShotController.State.SHOOTING) {
@@ -514,7 +617,15 @@ public final class Steps {
 
         @Override
         public String name() {
-            return "shoot";
+            // Shows on the "Auto step" telemetry line where the shot is waiting.
+            if (ctx0 == null) {
+                return "shoot";
+            }
+            if (spinningUp) {
+                return String.format("shoot: spinning up %.0f / %.0f RPM",
+                        ctx0.robot.shooter.getActualRpm(), ctx0.robot.shooter.getTargetRpm());
+            }
+            return "shoot: " + ctx0.robot.shotController.state;
         }
     }
 

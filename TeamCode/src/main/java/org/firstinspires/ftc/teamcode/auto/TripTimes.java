@@ -51,9 +51,12 @@ public final class TripTimes {
             return driveS(from[0], from[1], lx, ly) + driveS(lx, ly, at[0], at[1])
                     + driveS(at[0], at[1], next[0], next[1]);
         }
-        double collect = AutoConstants.FLOWER_ARM_DOWN_S + AutoConstants.FLOWER_ARM_UP_S
-                + AutoConstants.FLOWER_ARM_S;
-        return driveS(from[0], from[1], at[0], at[1]) + collect
+        // The arm lowers during the drive there; only what is left of it is waited out.
+        double there = driveS(from[0], from[1], at[0], at[1]);
+        double collect = Math.max(0,
+                AutoConstants.FLOWER_ARM_DELAY_S + AutoConstants.FLOWER_ARM_DOWN_S - there)
+                + AutoConstants.FLOWER_COLLECT_S + AutoConstants.FLOWER_ARM_S;
+        return there + collect
                 + driveS(at[0], at[1], next[0], next[1]);
     }
 }

@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
-import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -32,7 +31,7 @@ import org.firstinspires.ftc.teamcode.utils.PoseHandoff;
  * The alliance is the OpMode (Auto: Red / Auto: Blue), so the right TeleOp is preselected.
  *
  * Each loop runs the Robot's parts without the gamepads: the routine sets the background
- * jobs in AutoContext (spin-up, intake, flower arm, shooting), ShotSolver aims from
+ * jobs in AutoContext (intake, flower arm, shooting; the wheel always runs), ShotSolver aims from
  * odometry at the CELL on the robot's side of the HIVE, and ShotController /
  * Robot.runIntake() do the shooting as in TeleOp. The auto owns the Limelight (not part of
  * Robot): it reads it only to learn which CELL is up (AutoConstants.USE_CAMERA).
@@ -185,16 +184,16 @@ public abstract class AutoOpMode extends OpMode {
         routine.update(ctx);
 
         // Background jobs. Shooter before intake, so the intake sees this loop's shot state.
-        // The wheel is off (not idling) whenever we are not shooting, e.g. while driving,
-        // to save battery. In the shooting zone it pre-spins to the table speed.
-        robot.shooter.state = ctx.spinUp || ctx.shooting || prespin()
-                ? Shooter.State.ENABLED : Shooter.State.DISABLED;
+        // The wheel runs the whole auto, at the table speed for where the robot is, so it is
+        // (nearly) at speed whenever a shot starts.
+        robot.shooter.state = Shooter.State.ENABLED;
         // Turret, wheel speed and hood aim from odometry at the CELL on the robot's side of
         // the HIVE (ShotSolver), as in TeleOp.
         robot.shotSolver.aimTurret = !AutoConstants.LOCK_TURRET_FORWARD;
         robot.shotController.shootPressed = ctx.shooting;
         robot.shotController.update();
         robot.runIntake(ctx.intakeState);
+        ctx.updateFlowerArm();
         robot.flowerArm.down = ctx.flowerDown;
         robot.flowerArm.update();
 
@@ -202,10 +201,12 @@ public abstract class AutoOpMode extends OpMode {
         PoseHandoff.save(robot.drivetrain.getPose(), alliance);
 
         String stepName = routine.currentStep();
-        if (!stepName.equals(lastLoggedStep)) {
+        // Log each step change once; numbers in a name (live RPM) do not count as a change.
+        String stepKey = stepName.replaceAll("[0-9.]+", "#");
+        if (!stepKey.equals(lastLoggedStep)) {
             // Times to fill in the planned durations in AutoConstants (AVG_SPEED_IN_PER_S, BURST_S ...).
             RobotLog.ii("AutoStep", "%5.1f s left: %s", ctx.timeLeft(), stepName);
-            lastLoggedStep = stepName;
+            lastLoggedStep = stepKey;
         }
         telemetry.addData("Auto step", stepName);
         telemetry.addData("Up CELL", "%s (camera read %s)", ctx.upSide,
@@ -230,13 +231,6 @@ public abstract class AutoOpMode extends OpMode {
         if (vision != null) {
             vision.stop();
         }
-    }
-
-    // Hold the wheel at the table speed while in the zone for the next shot, so it is at
-    // speed when the shot starts. Not while intaking (collecting near the zone edge).
-    private boolean prespin() {
-        return AutoConstants.PRESPIN_IN_ZONE && ctx.intakeState != Intake.State.INTAKE
-                && ctx.inZoneNow(ctx.shotSide());
     }
 
     // Selections that look like a mistake.

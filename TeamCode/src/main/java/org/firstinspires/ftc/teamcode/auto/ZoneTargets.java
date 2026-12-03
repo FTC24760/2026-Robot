@@ -59,10 +59,16 @@ public final class ZoneTargets {
     }
 
     /**
-     * The usable zone point for this CELL nearest to (fromX, fromY), as {x, y, headingDeg},
-     * or null if there is none (e.g. the shot table is empty).
+     * Where to shoot this CELL from, as {x, y, headingDeg}: its fixed spot
+     * (FIXED_SHOT_SPOTS), else the usable zone point nearest to (fromX, fromY), or null if
+     * there is none (e.g. the shot table is empty).
      */
     public static double[] target(CellSide cell, double fromX, double fromY, boolean pair) {
+        if (AutoConstants.FIXED_SHOT_SPOTS) {
+            return cell == CellSide.RIGHT
+                    ? new double[] {AutoConstants.SHOT_RIGHT_X, AutoConstants.SHOT_RIGHT_Y, AutoConstants.SHOT_RIGHT_H}
+                    : new double[] {AutoConstants.SHOT_LEFT_X, AutoConstants.SHOT_LEFT_Y, AutoConstants.SHOT_LEFT_H};
+        }
         double step = Math.max(0.5, AutoConstants.ZONE_GRID_IN);
         double maxX = AutoConstants.OWN_SIDE_MAX_X_IN - AutoConstants.OWN_SIDE_MARGIN_IN;
         double clear = AutoConstants.WALL_TURN_CLEAR_IN;

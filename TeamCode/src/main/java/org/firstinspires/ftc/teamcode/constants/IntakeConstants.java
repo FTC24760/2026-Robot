@@ -10,7 +10,7 @@ public class IntakeConstants {
     public static double INTAKE_REVERSE_POWER = -1;
     public static double INTAKE_SHOOT_POWER = 1;
     public static double TRANSFER_SHOOT_POWER = 1;
-    public static double TRANSFER_INTAKE_POWER = 0.6 ;
+    public static double TRANSFER_INTAKE_POWER = 0.6;
     public static double INTAKE_INTAKE_POWER = 1;
 
     public static String INTAKE_MOTOR_NAME = "intake";

@@ -92,6 +92,7 @@ public class ShotController {
     }
 
     private void runTurret(double loopSeconds) {
+        turret.shooting = state == State.SHOOTING;
         if (automaticShot) {
             turret.setFeedforward(shotSolver.getAngularVelocity());
             turret.pointAt(shotSolver.turretAngle, loopSeconds);

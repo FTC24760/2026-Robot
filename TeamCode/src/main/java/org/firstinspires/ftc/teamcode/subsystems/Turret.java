@@ -18,6 +18,8 @@ public class Turret implements Subsystem {
 
     private double position = TurretConstants.START_POSITION;
     private double feedforward = 0;
+    /** Set by ShotController each loop: true while feeding, to add SHOOT_TRIM_DEG. */
+    public boolean shooting;
 
     /** Does not move the servos; they first move on the first call to {@link #move} or {@link #pointAt}. */
     public Turret(HardwareMap hardwareMap) {
@@ -109,8 +111,11 @@ public class Turret implements Subsystem {
                 TurretConstants.MAX_POSITION
         );
 
-        leftServo.setPosition(this.position + TurretConstants.LEFT_SERVO_OFFSET + feedforward);
-        rightServo.setPosition(this.position + TurretConstants.RIGHT_SERVO_OFFSET + feedforward);
+        // The trim moves only what the servos are told, not the aim position kept here.
+        double trimDeg = TurretConstants.HOLD_TRIM_DEG + (shooting ? TurretConstants.SHOOT_TRIM_DEG : 0);
+        double trim = radiansToPosition(Math.toRadians(trimDeg));
+        leftServo.setPosition(this.position + TurretConstants.LEFT_SERVO_OFFSET + feedforward + trim);
+        rightServo.setPosition(this.position + TurretConstants.RIGHT_SERVO_OFFSET + feedforward + trim);
     }
 
     public double getPosition() {

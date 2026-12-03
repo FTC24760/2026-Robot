@@ -63,7 +63,17 @@ public class AutoConstants {
     // column D (x 72): place the robot 1.5 in right of the tile centre, as our drivers see it.
     public static double START_B_X = 61.5, START_B_Y = 135, START_B_H = 270;
 
-    // ---- Where to shoot from: anywhere in the shooting zone (auto/ZoneTargets). ----
+    // ---- Where to shoot from. ----
+    // FIXED_SHOT_SPOTS: each CELL is shot from one fixed spot, straight in front of it like
+    // the start A pre-load shot (the most consistent one). RIGHT (audience) CELL: start A.
+    // LEFT (far) CELL: start A mirrored onto the far wall, at x 61.5 like START_B so the
+    // footprint clears the back FLOWER (x 45..51) by 2 in. Both are against a wall; the
+    // drive there finishes its turn before moving in. false = the nearest zone point below.
+    public static boolean FIXED_SHOT_SPOTS = true;
+    public static double SHOT_RIGHT_X = 60, SHOT_RIGHT_Y = 9, SHOT_RIGHT_H = 90;
+    public static double SHOT_LEFT_X = 61.5, SHOT_LEFT_Y = 135, SHOT_LEFT_H = 270;
+
+    // Only with FIXED_SHOT_SPOTS off: anywhere in the shooting zone (auto/ZoneTargets).
     // The zone is the TeleOp one (ShotZoneGeometry: distance ring + off-axis angle). The
     // auto drives to the in-zone point nearest to it that is ZONE_INSET_IN inside the edge,
     // faces the up CELL there (so the fixed camera sees it), and fires there with the TeleOp
@@ -94,13 +104,13 @@ public class AutoConstants {
     // (CALIBRATE: measure it). If the robot still goes in too far, move these back
     // (away from the FLOWER).
 
-    // In front of the FLOWER on our wall (x 0, y 48), facing it. Front at x 10: about
-    // 4 in from the FLOWER at the stop, 14 in where the arm is lowered.
-    public static double WALL_FLOWER_X = 19, WALL_FLOWER_Y = 48, WALL_FLOWER_H = 180;
+    // In front of the FLOWER on our wall (x 0, y 48), facing it. Front at x 8: about
+    // 2 in from the FLOWER at the stop, 12 in where the arm is lowered.
+    public static double WALL_FLOWER_X = 17, WALL_FLOWER_Y = 48, WALL_FLOWER_H = 180;
 
-    // In front of the FLOWER on the far wall (x 48, y 144), facing it. Front at y 134:
-    // about 4 in from the FLOWER at the stop, 14 in where the arm is lowered.
-    public static double BACK_FLOWER_X = 48, BACK_FLOWER_Y = 125, BACK_FLOWER_H = 90;
+    // In front of the FLOWER on the far wall (x 48, y 144), facing it. Front at y 136:
+    // about 2 in from the FLOWER at the stop, 12 in where the arm is lowered.
+    public static double BACK_FLOWER_X = 48, BACK_FLOWER_Y = 127, BACK_FLOWER_H = 90;
 
     // GARDEN: line up against the audience wall at GARDEN_LEAD_IN_X, then drive straight
     // along it with the intake running until the front reaches our wall.
@@ -114,7 +124,10 @@ public class AutoConstants {
     // (audience) half so the upper half stays free. The zone is x 0..12, y 97..119
     // (middle at y 108). Side on (heading 180) the robot is 17 in along Y, so with its
     // centre at y 98 it covers y 89.5..106.5: 9.5 in inside the zone and 1.5 in short of
-    // the middle. Keep PARK_Y <= 99 or it reaches into the upper half.
+    // the middle. Keep PARK_Y <= 99 or it reaches into the upper half. Facing the wall
+    // (heading 180) the front is 9 in ahead of the centre: PARK_X 13 leaves 4 in to the wall
+    // (at 10 it was 1 in, so any odometry error pushed it into the wall) and the footprint
+    // (x 4..22) is still 8 in inside the zone.
     public static boolean PARK_ENABLED = true;
     public static double PARK_MIN_TIME_LEFT_S = 3;
     // Park this long after the last shot or cycle. 0 = at once; the rest
@@ -125,7 +138,7 @@ public class AutoConstants {
     // It ends the moment the tip is seen (each HIVE tips at a slightly different speed, so
     // there is no fixed wait). Set it above the slowest tip seen. 0 = do not watch.
     public static double TIP_WATCH_S = 1.5;
-    public static double PARK_X = 10, PARK_Y = 98, PARK_H = 180;
+    public static double PARK_X = 13, PARK_Y = 98, PARK_H = 180;
     // Reserve window: when this many seconds are left and the normal route has not started
     // its park drive, whatever step is running is abandoned and the robot drives to PARK
     // (LEAVE + PARK are banked even if a step is stuck or a cycle ran long). Must cover the
@@ -188,8 +201,8 @@ public class AutoConstants {
     public static double AVG_SPEED_IN_PER_S = 35;
     public static double TURN_S = 0.5;
     public static double CROSS_DETOUR = 1.25;
-    // At a FLOWER, besides the arm waits (FLOWER_ARM_DOWN_S, FLOWER_ARM_UP_S): creeping in
-    // and backing out.
+    // At a FLOWER, besides FLOWER_COLLECT_S and any arm wait left after the drive there:
+    // pushing in and backing off.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
     public static double BURST_S = 4.5;
@@ -217,16 +230,25 @@ public class AutoConstants {
     public static int BALLS_PER_SHOT = 4;
 
     // ---- FLOWER collection. ----
-    // How far back from the FLOWER pose the robot lines up and lowers the arm, before
-    // creeping the rest of the way in, and backs out to afterwards. Keep the front at least
-    // 8-10 in from the FLOWER here so the arm comes down clear of it.
+    // The arm starts down FLOWER_ARM_DELAY_S after the robot sets off for the FLOWER (leaves
+    // the shot spot), so it lowers while driving to the line-up point FLOWER_LINE_UP_IN back from the FLOWER pose (keep the front
+    // 8-10 in from the FLOWER there so the arm comes down clear of it). At the line-up it
+    // only waits for whatever is left of the delay plus FLOWER_ARM_DOWN_S
+    // (CALIBRATE: time it down and add a margin), then pushes straight in at
+    // FLOWER_PUSH_POWER (no Pedro path, so no easing in), sits FLOWER_COLLECT_S with the
+    // intake running, pushes back FLOWER_BACK_ARM_DOWN_IN with the arm still down, and only
+    // then raises the arm, which keeps rising while the robot drives to the shot.
     public static double FLOWER_LINE_UP_IN = 10;
-    // The arm is lowered and raised on a string, slowly. Wait FLOWER_ARM_DOWN_S after
-    // lowering it before creeping in (CALIBRATE: time it down and add a margin). On the
-    // way out the arm only needs to start lifting off the FLOWER: after FLOWER_ARM_UP_S
-    // the robot backs straight out FLOWER_LINE_UP_IN while the arm keeps rising.
+    public static double FLOWER_ARM_DELAY_S = 0;
     public static double FLOWER_ARM_DOWN_S = 1.5;
-    public static double FLOWER_ARM_UP_S = 0.3;
+    public static double FLOWER_COLLECT_S = 1.5;
+    public static double FLOWER_BACK_ARM_DOWN_IN = 4;
+    // Straight pushes in and out: power (0..1), done this close to the target, give up
+    // after this long, and how hard it steers back onto the line / heading.
+    public static double FLOWER_PUSH_POWER = 0.5;
+    public static double FLOWER_PUSH_DONE_IN = 0.5;
+    public static double FLOWER_PUSH_TIMEOUT_S = 1.5;
+    public static double FLOWER_PUSH_CORRECTION = 0.05;
 
     // ---- Shooting zone (ShotZoneGeometry): where a shot can score. ----
     // The zone is the area the shot table is calibrated for: target distance within the
@@ -239,9 +261,11 @@ public class AutoConstants {
     // PLACEHOLDER: find where shots stop going in. 180 turns the angle limit off.
     public static double ZONE_MAX_OFF_AXIS_DEG = 60;
     public static double ZONE_ANGLE_HYSTERESIS_DEG = 5;
-    // Hold the wheel at the table speed whenever the robot is in the zone for the CELL it
-    // shoots next (and not intaking), so it is already at speed when the shot starts.
-    public static boolean PRESPIN_IN_ZONE = true;
+    // The wheel runs the whole auto. A shot step holds fire until the wheel is within
+    // SPINUP_TOLERANCE_RPM below its target (the pre-loads wait for the spin-up from rest),
+    // but at most SPINUP_MAX_S, then fires anyway. CALIBRATE both on the robot.
+    public static double SPINUP_TOLERANCE_RPM = 50;
+    public static double SPINUP_MAX_S = 5.0;
 
     // ---- Step defaults. ----
     // A drive whose target is closer than this is skipped, so the robot stays still
@@ -254,8 +278,8 @@ public class AutoConstants {
     // left behind. A burst a tip cuts short counts its balls as BALLS_PER_SHOT x the share
     // of this time it fed.
     public static double SHOOT_FEED_S = 2;
-    // Give up on a shot that has not started feeding after this long (the shot sequence
-    // waits for the wheel to reach speed, as in TeleOp).
+    // Give up on a shot that has not started feeding after this long, counted from the end
+    // of the spin-up wait.
     public static double SHOOT_TIMEOUT_S = 4.0;
 
     public static double AUTO_LENGTH_S = 30.0;

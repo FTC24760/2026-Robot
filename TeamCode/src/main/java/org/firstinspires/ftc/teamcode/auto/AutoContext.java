@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.utils.FieldPoses;
 
 /**
  * What steps can see and change while an auto runs: the robot, the alliance, which CELL
- * of our HIVE is up, the clock, and the background jobs (shooter spin-up, intake, flower
+ * of our HIVE is up, the clock, and the background jobs (intake, flower
  * arm) that keep running underneath whatever step is active.
  */
 public class AutoContext {
@@ -74,9 +74,12 @@ public class AutoContext {
     private double burstEndS;
 
     // Background jobs, applied every loop by AutoOpMode.
-    public boolean spinUp;
     public Intake.State intakeState = Intake.State.OFF;
     public boolean flowerDown;
+    // When the flower arm was last lowered (ctx.now() seconds), and when it is due to be
+    // lowered if that is scheduled (NaN = nothing scheduled; see updateFlowerArm()).
+    public double flowerLoweredS;
+    public double flowerDownAtS = Double.NaN;
     // Held true by a shot step while it wants to fire: AutoOpMode passes it to
     // ShotController.shootPressed, which runs the TeleOp shot sequence (wait for the wheel,
     // open the blocker, feed).
@@ -178,6 +181,15 @@ public class AutoContext {
         return robot.nowNs * 1e-9;
     }
 
+    /** Lower the flower arm once its scheduled time comes. AutoOpMode calls it every loop. */
+    void updateFlowerArm() {
+        if (!Double.isNaN(flowerDownAtS) && now() >= flowerDownAtS) {
+            flowerDown = true;
+            flowerLoweredS = flowerDownAtS;
+            flowerDownAtS = Double.NaN;
+        }
+    }
+
     /** Seconds since the auto started. */
     public double elapsed() {
         return now() - startS;
@@ -215,6 +227,8 @@ public class AutoContext {
         pose(AutoConstants.BACK_FLOWER_X, AutoConstants.BACK_FLOWER_Y, 0);
         pose(AutoConstants.GARDEN_X, AutoConstants.GARDEN_Y, 0);
         pose(AutoConstants.PARK_X, AutoConstants.PARK_Y, 0);
+        pose(AutoConstants.SHOT_RIGHT_X, AutoConstants.SHOT_RIGHT_Y, 0);
+        pose(AutoConstants.SHOT_LEFT_X, AutoConstants.SHOT_LEFT_Y, 0);
     }
 
     /**
@@ -228,7 +242,7 @@ public class AutoContext {
         boolean startB = preset == StartPreset.B;
         double sx = startB ? AutoConstants.START_B_X : AutoConstants.START_A_X;
         double sy = startB ? AutoConstants.START_B_Y : AutoConstants.START_A_Y;
-        if (!ZoneTargets.inZone(sx, sy, upAtStart)) {
+        if (!AutoConstants.FIXED_SHOT_SPOTS && !ZoneTargets.inZone(sx, sy, upAtStart)) {
             out.add(String.format("start %s -> %s CELL: %.0f in, %.0f deg off the opening (drives in first)",
                     preset, upAtStart, ZoneTargets.distanceIn(sx, sy, upAtStart),
                     ZoneTargets.offAxisDeg(sx, sy, upAtStart)));
