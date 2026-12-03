@@ -23,7 +23,10 @@ public class AutoConstants {
     // itself (AutoOpMode) to learn which CELL is up: at the start, after a burst (tips), and
     // for PAIR at start B (wait until our CELL is up). false = no camera: the start default
     // and the ball count (BALLS_FIRST_TIP / BALLS_NEXT_TIP) are all it goes on.
-    public static boolean USE_CAMERA = true;
+    // OFF for now: a camera read after the first-tip grace could switch the auto back to the
+    // RIGHT CELL and send it on the wrong drive. Without it the auto assumes each tip from
+    // the ball count (ASSUME_FIRST_TIP, PREDICT_TIP_WHEN_BLIND).
+    public static boolean USE_CAMERA = false;
 
     // ---- Which CELL of our HIVE is up at the start, as seen by our drivers. ----
     // By the manual (10.3.1 and Figure 10-2, TU08) every match starts with each
