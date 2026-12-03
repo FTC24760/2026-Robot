@@ -10,7 +10,7 @@ public class IntakeConstants {
     public static double INTAKE_REVERSE_POWER = -1;
     public static double INTAKE_SHOOT_POWER = 1;
     public static double TRANSFER_SHOOT_POWER = 1;
-    public static double TRANSFER_INTAKE_POWER = 0.6 ;
+    public static double TRANSFER_INTAKE_POWER = 0.6;
     public static double INTAKE_INTAKE_POWER = 1;
 
     public static String INTAKE_MOTOR_NAME = "intake";
@@ -31,8 +31,8 @@ public class IntakeConstants {
     // Flower arm: a servo that lowers for collecting from a FLOWER. Y toggles it in
     // TeleOp. Positions taken from main (Configurables).
     public static String FLOWER_SERVO_NAME = "flower";
-    public static double FLOWER_UP_POSITION = 0.9184;
-    public static double FLOWER_DOWN_POSITION = 0.7909;
+    public static double FLOWER_UP_POSITION = 0.7234;
+    public static double FLOWER_DOWN_POSITION = 0.5802;
 
     // Getting POLLEN out of a FLOWER: with the arm down, the robot strafes side to side
     // under motor power to work the POLLEN out of the Retrieval Opening at the bottom.

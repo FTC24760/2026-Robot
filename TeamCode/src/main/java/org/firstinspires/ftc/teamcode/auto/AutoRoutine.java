@@ -72,7 +72,6 @@ public class AutoRoutine {
         if (reserve != null && AutoConstants.PARK_ENABLED && !ctx.parkStarted
                 && ctx.timeLeft() <= AutoConstants.RESERVE_TIME_LEFT_S) {
             steps.end(ctx);
-            ctx.spinUp = false;
             ctx.intakeState = Intake.State.OFF;
             ctx.shooting = false;
             reserveStarted = true;
