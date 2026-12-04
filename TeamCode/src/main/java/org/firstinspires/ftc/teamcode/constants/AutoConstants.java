@@ -75,6 +75,15 @@ public class AutoConstants {
     public static boolean FIXED_SHOT_SPOTS = true;
     public static double SHOT_RIGHT_X = 60, SHOT_RIGHT_Y = 9, SHOT_RIGHT_H = 90;
     public static double SHOT_LEFT_X = 61.5, SHOT_LEFT_Y = 135, SHOT_LEFT_H = 270;
+    // Driving to the far (LEFT) spot, the robot keeps the heading it has (SHOT_LEFT_H is
+    // not used) and only the turret turns to the CELL, to save the time of turning. The
+    // fixed camera may then not see the HIVE there, so a tip from that burst is only known
+    // from the ball count.
+    public static boolean FAR_SHOT_KEEP_HEADING = true;
+    // With FAR_SHOT_KEEP_HEADING, the drive ends coming straight in to the far spot (along
+    // y, toward the far wall) over this many inches, so the corners clear the back FLOWER
+    // beside it (about 1.5 in on paper; the spot itself has 2 in).
+    public static double FAR_SHOT_LEAD_IN_IN = 16;
 
     // Only with FIXED_SHOT_SPOTS off: anywhere in the shooting zone (auto/ZoneTargets).
     // The zone is the TeleOp one (ShotZoneGeometry: distance ring + off-axis angle). The
