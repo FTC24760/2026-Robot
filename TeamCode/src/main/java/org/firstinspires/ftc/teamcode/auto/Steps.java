@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.auto;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.path;
 
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -136,33 +135,6 @@ public final class Steps {
             path = line(from, to);
         }
         return headingAlong(path, from.heading(), to.heading());
-    }
-
-    /**
-     * Into the far shot spot without turning. The robot does not face the far wall, so its
-     * corners would clip the back FLOWER next to the spot if it came in sideways or on a
-     * slant: the path ends coming straight in from FAR_SHOT_LEAD_IN_IN in front of the spot
-     * (red: straight up in y). From the far half it is one S-curve; from the audience half
-     * it first bulges around the HIVE as mainLeg does, then turns up into the lead-in.
-     */
-    private static Path farSpotPath(AutoContext ctx, Pose from, Pose to) {
-        double toX = ctx.redX(to);
-        double toY = ctx.redY(to);
-        double leadY = toY - AutoConstants.FAR_SHOT_LEAD_IN_IN;
-        Pose lead = ctx.pose(toX, leadY, 0);
-        double middle = AutoConstants.FIELD_SIZE_IN / 2;
-        Path path;
-        if ((ctx.redY(from) - middle) * (toY - middle) < 0) {
-            double x = AutoConstants.AROUND_HIVE_X;
-            path = path(
-                    curve(from, ctx.pose(x, ctx.redY(from), 0), ctx.pose(x, toY, 0),
-                            ctx.pose(toX, leadY - AutoConstants.FAR_SHOT_LEAD_IN_IN / 2, 0), lead),
-                    line(lead, to));
-        } else {
-            // The doubled lead-in point pulls the end of the curve onto the straight line in.
-            path = curve(from, lead, lead, to);
-        }
-        return path.constant(to.heading());
     }
 
     // Hold the heading when there is no real turn (so the robot does not hunt), otherwise
@@ -487,25 +459,13 @@ public final class Steps {
             // Fixed spots: always go to the spot (driveTo skips it if already there).
             Pose target = !AutoConstants.FIXED_SHOT_SPOTS && ctx.inZoneNow(ctx.plannedSide)
                     ? null : zoneTargetPose(ctx, ctx.plannedSide);
-            boolean farNoTurn = target != null && AutoConstants.FIXED_SHOT_SPOTS
-                    && AutoConstants.FAR_SHOT_KEEP_HEADING && ctx.plannedSide == CellSide.LEFT;
-            if (farNoTurn) {
-                // Far spot: keep the heading we have; only the turret turns to the CELL.
-                target = new Pose(target.x(), target.y(), ctx.robot.drivetrain.getPose().heading());
-            }
             if (target == null) {
                 // In the zone already, or no usable point: shoot from here.
                 drive = null;
                 driving = false;
                 return;
             }
-            Pose to = target;
-            String name = "to zone (" + ctx.plannedSide + " CELL)";
-            drive = farNoTurn
-                    ? when(name, c -> !alreadyAt(c, to), new FollowStep(name,
-                            (c, from) -> Collections.singletonList(farSpotPath(c, from, to)),
-                            AutoConstants.DRIVE_TIMEOUT_S), null)
-                    : driveTo(name, c -> to);
+            drive = driveTo("to zone (" + ctx.plannedSide + " CELL)", c -> target);
             drive.start(ctx);
             driving = true;
         }
