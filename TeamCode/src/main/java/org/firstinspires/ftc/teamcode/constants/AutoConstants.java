@@ -141,7 +141,7 @@ public class AutoConstants {
     // It ends the moment the tip is seen (each HIVE tips at a slightly different speed, so
     // there is no fixed wait). Set it above the slowest tip seen. 0 = do not watch.
     public static double TIP_WATCH_S = 1.5;
-    public static double PARK_X = 13, PARK_Y = 98, PARK_H = 180;
+    public static double PARK_X = 13, PARK_Y = 122, PARK_H = 180;
     // Reserve window: when this many seconds are left and the normal route has not started
     // its park drive, whatever step is running is abandoned and the robot drives to PARK
     // (LEAVE + PARK are banked even if a step is stuck or a cycle ran long). Must cover the
@@ -268,7 +268,7 @@ public class AutoConstants {
     // SPINUP_TOLERANCE_RPM below its target (the pre-loads wait for the spin-up from rest),
     // but at most SPINUP_MAX_S, then fires anyway. CALIBRATE both on the robot.
     public static double SPINUP_TOLERANCE_RPM = 50;
-    public static double SPINUP_MAX_S = 5.0;
+    public static double SPINUP_MAX_S = 6.0;
 
     // ---- Step defaults. ----
     // A drive whose target is closer than this is skipped, so the robot stays still
