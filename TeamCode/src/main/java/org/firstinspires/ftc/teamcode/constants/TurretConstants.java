@@ -10,7 +10,7 @@ public class TurretConstants {
     public static double LEFT_SERVO_OFFSET = 0.0;
     public static double RIGHT_SERVO_OFFSET = 0.0;
 
-    public static double START_POSITION = 0.515;
+    public static double START_POSITION = 0.490;
     public static double MIN_POSITION = 0.0;
     public static double MAX_POSITION = 1.0;
     // Trim against the servos' gear slop: the turret's weight sits on the right, so under
@@ -18,8 +18,8 @@ public class TurretConstants {
     // added to the servo command, in degrees, positive = left. HOLD_TRIM_DEG always;
     // SHOOT_TRIM_DEG on top while the shot sequence is feeding (SHOOTING). Tune in Panels:
     // shoot, watch where the turret ends up, and raise the trim until it stays on target.
-    public static double HOLD_TRIM_DEG = 6.0;
-    public static double SHOOT_TRIM_DEG = 7.0;
+    public static double HOLD_TRIM_DEG = 2.0;
+    public static double SHOOT_TRIM_DEG = 3.0;
     // Manual aiming speed at full stick, in radians per second.
     // 1.3 rad/s (about 75 deg/s) matches the old 0.25 servo position per second.
     public static double MANUAL_RATE = 1.3;
