@@ -74,7 +74,7 @@ public class AutoConstants {
     // drive there finishes its turn before moving in. false = the nearest zone point below.
     public static boolean FIXED_SHOT_SPOTS = true;
     public static double SHOT_RIGHT_X = 60, SHOT_RIGHT_Y = 9, SHOT_RIGHT_H = 90;
-    public static double SHOT_LEFT_X = 61.5, SHOT_LEFT_Y = 135, SHOT_LEFT_H = 270;
+    public static double SHOT_LEFT_X = 61.5, SHOT_LEFT_Y = 136, SHOT_LEFT_H = 90;
 
     // Only with FIXED_SHOT_SPOTS off: anywhere in the shooting zone (auto/ZoneTargets).
     // The zone is the TeleOp one (ShotZoneGeometry: distance ring + off-axis angle). The
