@@ -166,7 +166,7 @@ public class AutoConstants {
     // robot's side of the HIVE (the nearer one), assuming that one is up. The auto's zone
     // points for a CELL are always on that CELL's side, so this is the CELL it shoots into.
     public static double RIGHT_CELL_X = 59, RIGHT_CELL_Y = 61;
-    public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 88;
+    public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 81;
     // The aim only switches to the other CELL once it is this much nearer than the current
     // one, so the turret does not flick back and forth when the robot is level with the HIVE.
     public static double CELL_SWITCH_HYSTERESIS_IN = 3;
@@ -208,7 +208,7 @@ public class AutoConstants {
     // pushing in and backing off.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
-    public static double BURST_S = 4.5;
+    public static double BURST_S = 3.5;
     public static double CYCLE_MARGIN_S = 1.5;
 
     // ---- Following the HIVE when it tips. ----
@@ -280,7 +280,7 @@ public class AutoConstants {
     // How long a shot step feeds (ShotController SHOOTING). Raise it if the last ball is
     // left behind. A burst a tip cuts short counts its balls as BALLS_PER_SHOT x the share
     // of this time it fed.
-    public static double SHOOT_FEED_S = 2;
+    public static double SHOOT_FEED_S = 1;
     // Give up on a shot that has not started feeding after this long, counted from the end
     // of the spin-up wait.
     public static double SHOOT_TIMEOUT_S = 4.0;

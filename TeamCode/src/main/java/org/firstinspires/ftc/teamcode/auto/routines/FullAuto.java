@@ -65,8 +65,11 @@ public final class FullAuto {
                             // Chosen when the step starts: the slot and the up CELL are only
                             // known by then.
                             collectChosen(),
-                            intake(Intake.State.OFF),
-                            zoneShot()),
+                            // Roller only (no transfer) on the way back and until the shot
+                            // feeds; off again once the burst is done.
+                            intake(Intake.State.INTAKE_ONLY),
+                            zoneShot(),
+                            intake(Intake.State.OFF)),
                     null));
         }
 

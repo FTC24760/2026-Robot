@@ -26,6 +26,7 @@ All numbers are placeholders until measured on the robot.
 - **Turning near walls:** the robot never turns with its centre closer than `WALL_TURN_CLEAR_IN` (13.5 in) to a wall. It moves straight off the wall first, or finishes the turn before moving in.
 - **GARDEN off:** `GARDEN_ENABLED` is false (collecting there was unreliable), so the GARDEN is never chosen and the routes below skip it; the next source moves up. Turn it on to get the GARDEN steps back.
 - **At a FLOWER:** the arm starts down `FLOWER_ARM_DELAY_S` after the robot sets off, so it lowers while driving to the line-up point `FLOWER_LINE_UP_IN` short of the FLOWER; there it only waits out what is left of that delay plus `FLOWER_ARM_DOWN_S`. It then pushes straight in under fixed power (`FLOWER_PUSH_POWER`, no Pedro path, so no easing in), sits `FLOWER_COLLECT_S` with the intake running, pushes back `FLOWER_BACK_ARM_DOWN_IN` with the arm still down, then raises the arm, which keeps rising while the robot drives to the shot. No side-to-side shake.
+- **Between collecting and shooting:** after each collect (FLOWER or GARDEN) the intake switches to `INTAKE_ONLY` (roller at `IntakeConstants.INTAKE_ONLY_POWER`, 0.5; transfer stopped) until the shot feeds, and turns off after the burst. TeleOp never uses this mode.
 
 ### SOLO (start A)
 
