@@ -227,6 +227,7 @@ public class AutoContext {
         pose(AutoConstants.BACK_FLOWER_X, AutoConstants.BACK_FLOWER_Y, 0);
         pose(AutoConstants.GARDEN_X, AutoConstants.GARDEN_Y, 0);
         pose(AutoConstants.PARK_X, AutoConstants.PARK_Y, 0);
+        pose(AutoConstants.PARK_X, AutoConstants.PARK_Y_ALT, 0);
         pose(AutoConstants.SHOT_RIGHT_X, AutoConstants.SHOT_RIGHT_Y, 0);
         pose(AutoConstants.SHOT_LEFT_X, AutoConstants.SHOT_LEFT_Y, 0);
     }

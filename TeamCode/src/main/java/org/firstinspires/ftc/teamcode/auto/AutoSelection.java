@@ -36,6 +36,13 @@ public final class AutoSelection {
     public static StartPreset preset = StartPreset.A;
     public static Slot slot = Slot.SOLO;
     public static int cycles = AutoConstants.DEFAULT_CYCLES;
+    /** Park at PARK_Y_ALT instead of PARK_Y. */
+    public static boolean parkAlt = false;
+
+    /** The park Y picked on the init menu. */
+    public static double parkY() {
+        return parkAlt ? AutoConstants.PARK_Y_ALT : AutoConstants.PARK_Y;
+    }
 
     /** The start that goes with the slot: SOLO at A; PAIR either (the driver picks it). */
     public static StartPreset presetForSlot() {

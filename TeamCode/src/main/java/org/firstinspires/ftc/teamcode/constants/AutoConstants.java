@@ -141,7 +141,9 @@ public class AutoConstants {
     // It ends the moment the tip is seen (each HIVE tips at a slightly different speed, so
     // there is no fixed wait). Set it above the slowest tip seen. 0 = do not watch.
     public static double TIP_WATCH_S = 1.5;
-    public static double PARK_X = 13, PARK_Y = 122, PARK_H = 180;
+    public static double PARK_X = 13, PARK_Y = 124, PARK_H = 180;
+    // Second park spot, picked on the init menu (B): same PARK_X and PARK_H, this Y.
+    public static double PARK_Y_ALT = 96;
     // Reserve window: when this many seconds are left and the normal route has not started
     // its park drive, whatever step is running is abandoned and the robot drives to PARK
     // (LEAVE + PARK are banked even if a step is stuck or a cycle ran long). Must cover the
