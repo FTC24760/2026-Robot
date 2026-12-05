@@ -270,7 +270,7 @@ public class AutoConstants {
     // SPINUP_TOLERANCE_RPM below its target (the pre-loads wait for the spin-up from rest),
     // but at most SPINUP_MAX_S, then fires anyway. CALIBRATE both on the robot.
     public static double SPINUP_TOLERANCE_RPM = 50;
-    public static double SPINUP_MAX_S = 6.0;
+    public static double SPINUP_MAX_S = 6.7;
 
     // ---- Step defaults. ----
     // A drive whose target is closer than this is skipped, so the robot stays still
