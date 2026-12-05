@@ -59,7 +59,7 @@ public class AutoConstants {
     // Both are in the TILE in front of our HIVE (column C, x 48..72, centre 60).
     // A: audience wall, facing the AUDIENCE (RIGHT) CELL. Tile centre: footprint
     // x 51.5..68.5, y 0..18.
-    public static double START_A_X = 60, START_A_Y = 9, START_A_H = 90;
+    public static double START_A_X = 36, START_A_Y = 9, START_A_H = 90;
     // B: far wall, facing the FAR (LEFT) CELL. The FLOWER there spans x 45..51 (read off
     // the manual's figure, about +/-2 in), so at the tile centre the footprint would clear
     // it by only 0.5 in. 61.5 (footprint 53..70) leaves 2 in to the FLOWER and 2 in to
@@ -73,8 +73,8 @@ public class AutoConstants {
     // footprint clears the back FLOWER (x 45..51) by 2 in. Both are against a wall; the
     // drive there finishes its turn before moving in. false = the nearest zone point below.
     public static boolean FIXED_SHOT_SPOTS = true;
-    public static double SHOT_RIGHT_X = 60, SHOT_RIGHT_Y = 9, SHOT_RIGHT_H = 90;
-    public static double SHOT_LEFT_X = 61.5, SHOT_LEFT_Y = 135, SHOT_LEFT_H = 270;
+    public static double SHOT_RIGHT_X = 36, SHOT_RIGHT_Y = 9, SHOT_RIGHT_H = 90;
+    public static double SHOT_LEFT_X = 48, SHOT_LEFT_Y = 130, SHOT_LEFT_H = 90;
 
     // Only with FIXED_SHOT_SPOTS off: anywhere in the shooting zone (auto/ZoneTargets).
     // The zone is the TeleOp one (ShotZoneGeometry: distance ring + off-axis angle). The
@@ -279,6 +279,25 @@ public class AutoConstants {
     public static double ALREADY_THERE_DEG = 8.0;
     // Give up on a path that has not finished after this long (stuck or pushed).
     public static double DRIVE_TIMEOUT_S = 5.0;
+    // FullAuto's second shot is from the back FLOWER pose moved this far in y (red frame;
+    // negative = back from the FLOWER). After it the robot pushes into the FLOWER pose,
+    // intakes BACK_FLOWER_COLLECT_S and shoots again from there.
+    public static double SECOND_SHOT_OFFSET_Y = -4;
+    // How long the shot at that pose feeds (ShotController SHOOTING), separate from
+    // SHOOT_FEED_S so it stays 1 s.
+    public static double SECOND_SHOT_FEED_S = 1.0;
+    public static double BACK_FLOWER_COLLECT_S = 1.0;
+    // The long drive from the wall FLOWER around the HIVE to the second shot gets more time
+    // than DRIVE_TIMEOUT_S. Then the robot holds the pose until it is within ALREADY_THERE_IN /
+    // _DEG of it and has stopped (below STOPPED_SPEED_IN_PER_S and STOPPED_TURN_DEG_PER_S), at
+    // most ARRIVE_TIMEOUT_S. CALIBRATE from the "AutoStep" log times.
+    public static double SECOND_SHOT_DRIVE_TIMEOUT_S = 8.0;
+    public static double ARRIVE_TIMEOUT_S = 2.0;
+    public static double STOPPED_SPEED_IN_PER_S = 1.0;
+    public static double STOPPED_TURN_DEG_PER_S = 5.0;
+    // Extra wait at the second shot pose before shooting, so the turret has finished turning
+    // onto the CELL. CALIBRATE.
+    public static double TURRET_SETTLE_S = 1.0;
     // How long a shot step feeds (ShotController SHOOTING). Raise it if the last ball is
     // left behind. A burst a tip cuts short counts its balls as BALLS_PER_SHOT x the share
     // of this time it fed.
