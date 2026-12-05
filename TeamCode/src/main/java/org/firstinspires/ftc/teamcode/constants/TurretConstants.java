@@ -6,11 +6,11 @@ import com.bylazar.configurables.annotations.Configurable;
 public class TurretConstants {
     public static String LEFT_SERVO_NAME = "leftturret";
     public static String RIGHT_SERVO_NAME = "rightturret";
-    public static double kF;
+    public static double kF = 0.025;
     public static double LEFT_SERVO_OFFSET = 0.0;
     public static double RIGHT_SERVO_OFFSET = 0.0;
 
-    public static double START_POSITION = 0.5;
+    public static double START_POSITION = 0.515;
     public static double MIN_POSITION = 0.0;
     public static double MAX_POSITION = 1.0;
     // Trim against the servos' gear slop: the turret's weight sits on the right, so under
@@ -28,7 +28,7 @@ public class TurretConstants {
     // Servo position at which the turret points straight ahead on the robot.
     public static double FORWARD_POSITION = 0.500;
     // How many degrees the turret turns between servo position 0 and position 1.
-    public static double DEGREES_PER_FULL_TRAVEL = 347;
+    public static double DEGREES_PER_FULL_TRAVEL = 355;
     // True if raising the servo position turns the turret to the left (seen from above).
     // If auto-align turns away from the HIVE, flip this.
     public static boolean INCREASING_POSITION_TURNS_LEFT = true;

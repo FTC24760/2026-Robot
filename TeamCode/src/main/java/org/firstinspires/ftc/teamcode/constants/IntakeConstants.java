@@ -12,6 +12,8 @@ public class IntakeConstants {
     public static double TRANSFER_SHOOT_POWER = 1;
     public static double TRANSFER_INTAKE_POWER = 0.6;
     public static double INTAKE_INTAKE_POWER = 1;
+    // Intake.State.INTAKE_ONLY: roller at this power, transfer stopped.
+    public static double INTAKE_ONLY_POWER = 0.5;
 
     public static String INTAKE_MOTOR_NAME = "intake";
     public static String TRANSFER_MOTOR_NAME = "transfer";

@@ -141,7 +141,9 @@ public class AutoConstants {
     // It ends the moment the tip is seen (each HIVE tips at a slightly different speed, so
     // there is no fixed wait). Set it above the slowest tip seen. 0 = do not watch.
     public static double TIP_WATCH_S = 1.5;
-    public static double PARK_X = 13, PARK_Y = 98, PARK_H = 180;
+    public static double PARK_X = 13, PARK_Y = 124, PARK_H = 180;
+    // Second park spot, picked on the init menu (B): same PARK_X and PARK_H, this Y.
+    public static double PARK_Y_ALT = 96;
     // Reserve window: when this many seconds are left and the normal route has not started
     // its park drive, whatever step is running is abandoned and the robot drives to PARK
     // (LEAVE + PARK are banked even if a step is stuck or a cycle ran long). Must cover the
@@ -166,7 +168,7 @@ public class AutoConstants {
     // robot's side of the HIVE (the nearer one), assuming that one is up. The auto's zone
     // points for a CELL are always on that CELL's side, so this is the CELL it shoots into.
     public static double RIGHT_CELL_X = 59, RIGHT_CELL_Y = 61;
-    public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 88;
+    public static double LEFT_CELL_X = 59, LEFT_CELL_Y = 81;
     // The aim only switches to the other CELL once it is this much nearer than the current
     // one, so the turret does not flick back and forth when the robot is level with the HIVE.
     public static double CELL_SWITCH_HYSTERESIS_IN = 3;
@@ -208,7 +210,7 @@ public class AutoConstants {
     // pushing in and backing off.
     public static double FLOWER_ARM_S = 1.0;
     // One burst at the spot: spin-up, feed (SHOOT_FEED_S), tip settle.
-    public static double BURST_S = 4.5;
+    public static double BURST_S = 3.5;
     public static double CYCLE_MARGIN_S = 1.5;
 
     // ---- Following the HIVE when it tips. ----
@@ -268,7 +270,7 @@ public class AutoConstants {
     // SPINUP_TOLERANCE_RPM below its target (the pre-loads wait for the spin-up from rest),
     // but at most SPINUP_MAX_S, then fires anyway. CALIBRATE both on the robot.
     public static double SPINUP_TOLERANCE_RPM = 50;
-    public static double SPINUP_MAX_S = 5.0;
+    public static double SPINUP_MAX_S = 6.0;
 
     // ---- Step defaults. ----
     // A drive whose target is closer than this is skipped, so the robot stays still
@@ -280,7 +282,7 @@ public class AutoConstants {
     // How long a shot step feeds (ShotController SHOOTING). Raise it if the last ball is
     // left behind. A burst a tip cuts short counts its balls as BALLS_PER_SHOT x the share
     // of this time it fed.
-    public static double SHOOT_FEED_S = 2;
+    public static double SHOOT_FEED_S = 1;
     // Give up on a shot that has not started feeding after this long, counted from the end
     // of the spin-up wait.
     public static double SHOOT_TIMEOUT_S = 4.0;

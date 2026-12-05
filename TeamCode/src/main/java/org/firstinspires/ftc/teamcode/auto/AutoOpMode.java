@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -26,6 +27,7 @@ import org.firstinspires.ftc.teamcode.utils.PoseHandoff;
  *   d-pad left / right  start preset (where the robot is placed; see StartPreset)
  *   A                   our slot: SOLO (sets start A) / PAIR (each robot its own zone)
  *   d-pad up / down     more / fewer collection cycles after the pre-loads
+ *   B                   park at PARK_Y / PARK_Y_ALT
  * Which CELL is up at the start comes only from the camera (else RIGHT, which is how the
  * manual sets up every match); there is no driver override.
  * The alliance is the OpMode (Auto: Red / Auto: Blue), so the right TeleOp is preselected.
@@ -58,6 +60,7 @@ public abstract class AutoOpMode extends OpMode {
     private final EdgeDetector nextPreset = new EdgeDetector();
     private final EdgeDetector previousPreset = new EdgeDetector();
     private final EdgeDetector nextSlot = new EdgeDetector();
+    private final EdgeDetector togglePark = new EdgeDetector();
 
     protected AutoOpMode(Alliance alliance) {
         this.alliance = alliance;
@@ -118,6 +121,10 @@ public abstract class AutoOpMode extends OpMode {
             }
         }
 
+        if (togglePark.rose(gamepad1.b)) {
+            AutoSelection.parkAlt = !AutoSelection.parkAlt;
+        }
+
         // Only read the camera here: nothing may move until the match starts.
         if (vision != null) {
             vision.update(System.nanoTime());
@@ -140,6 +147,7 @@ public abstract class AutoOpMode extends OpMode {
         }
         telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)%s", ctx.cycles,
                 AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
+        telemetry.addData("Park", "y %.0f   (B)", AutoSelection.parkY());
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());
         telemetry.addLine("Hands off the controller once the countdown starts (G401)");

@@ -168,9 +168,9 @@ public class Robot {
     // fixes the heading (ControlsConstants.RESET_HEADING_H) for when field-centric drive is
     // off but the robot isn't at a reset spot.
     private void runResetPose() {
-        if (controls.resetPoseRightPressed) {
+        if (controls.resetPoseRightPressed()) {
             drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetRight()));
-        } else if (controls.resetPoseLeftPressed) {
+        } else if (controls.resetPoseLeftPressed()) {
             drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetLeft()));
         } else if (controls.resetHeadingPressed) {
             // Robot is squared up, front away from the drivers: fix the heading, keep x / y.

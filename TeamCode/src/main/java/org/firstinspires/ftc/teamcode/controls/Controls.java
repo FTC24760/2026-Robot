@@ -54,8 +54,8 @@ public class Controls {
     public double shooterRPMOffset = 0;
 
     // True only on the loop a button goes down. Set by update().
-    public boolean resetPoseRightPressed;
-    public boolean resetPoseLeftPressed;
+    public boolean resetPoseRightPressed() {return driver.dpad_right || operator.dpad_right;}
+    public boolean resetPoseLeftPressed() {return driver.dpad_left || operator.dpad_left;}
     public boolean resetHeadingPressed;
     public boolean flowerTogglePressed;
     public boolean shotModeTogglePressed;
@@ -85,8 +85,6 @@ public class Controls {
 
     public void update() {
         flowerTogglePressed = flowerToggle.rose(driver.y || operator.y);
-        resetPoseRightPressed = resetPoseRight.rose(driver.dpad_right || operator.dpad_right);
-        resetPoseLeftPressed = resetPoseLeft.rose(driver.dpad_left || operator.dpad_left);
         resetHeadingPressed = resetHeading.rose(driver.back || driver.share);
         shotModeTogglePressed = shotModeToggle.rose(operator.right_stick_button);
         if (manualRpmUp.rose(operator.dpad_up))

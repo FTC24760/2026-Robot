@@ -20,6 +20,9 @@ public class Intake implements Subsystem {
     public enum State {
         OFF,
         INTAKE,
+        // Roller only, transfer stopped (IntakeConstants.INTAKE_ONLY_POWER). The auto uses
+        // it between collecting and shooting.
+        INTAKE_ONLY,
         SHOOT,
         REVERSE
     }
@@ -61,6 +64,10 @@ public class Intake implements Subsystem {
             case INTAKE:
                 setIntakePower(IntakeConstants.INTAKE_INTAKE_POWER);
                 setTransferPower(IntakeConstants.TRANSFER_INTAKE_POWER);
+                break;
+            case INTAKE_ONLY:
+                setIntakePower(IntakeConstants.INTAKE_ONLY_POWER);
+                setTransferPower(0);
                 break;
             case SHOOT:
                 setIntakePower(IntakeConstants.INTAKE_SHOOT_POWER);

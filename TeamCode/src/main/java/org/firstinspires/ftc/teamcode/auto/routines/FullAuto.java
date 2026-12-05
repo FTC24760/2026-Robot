@@ -65,8 +65,11 @@ public final class FullAuto {
                             // Chosen when the step starts: the slot and the up CELL are only
                             // known by then.
                             collectChosen(),
-                            intake(Intake.State.OFF),
-                            zoneShot()),
+                            // Roller only (no transfer) on the way back and until the shot
+                            // feeds; off again once the burst is done.
+                            intake(Intake.State.INTAKE_ONLY),
+                            zoneShot(),
+                            intake(Intake.State.OFF)),
                     null));
         }
 
@@ -144,7 +147,7 @@ public final class FullAuto {
             double[] t = ZoneTargets.target(c.shotSide(), at[0], at[1], AutoSelection.pair());
             double[] next = t != null ? new double[] {t[0], t[1]} : at;
             double park = TripTimes.driveS(next[0], next[1], AutoConstants.PARK_X,
-                    AutoConstants.PARK_Y);
+                    AutoSelection.parkY());
             double need = TripTimes.cycleS(source, from, next) + AutoConstants.BURST_S + park
                     + AutoConstants.CYCLE_MARGIN_S;
             double away = TripTimes.driveS(from[0], from[1], at[0], at[1]);
@@ -166,7 +169,7 @@ public final class FullAuto {
 
     private static AutoStep driveToPark() {
         return driveTo("park", c -> c.pose(AutoConstants.PARK_X,
-                AutoConstants.PARK_Y, AutoConstants.PARK_H));
+                AutoSelection.parkY(), AutoConstants.PARK_H));
     }
 
     private static AutoStep collect(CycleSource source) {
