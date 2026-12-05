@@ -4,7 +4,6 @@ import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.api.Paths.curve;
 
 import com.pedropathing.math.Pose;
-import com.pedropathing.math.Velocity;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
@@ -70,46 +69,6 @@ public final class Steps {
      */
     public static AutoStep driveTo(String name, Function<AutoContext, Pose> target) {
         return when(name, ctx -> !alreadyAt(ctx, target.apply(ctx)), drivePath(name, target), null);
-    }
-
-    /**
-     * driveTo with its own timeout, then hold the target and wait until the robot is within
-     * ALREADY_THERE_IN / _DEG of it and has stopped (STOPPED_SPEED_IN_PER_S,
-     * STOPPED_TURN_DEG_PER_S), at most ARRIVE_TIMEOUT_S, so whatever comes next starts at the
-     * pose and not on the way there.
-     */
-    public static AutoStep driveToAndArrive(String name, Function<AutoContext, Pose> target,
-                                            double timeoutS) {
-        return sequence(name,
-                when(name, ctx -> !alreadyAt(ctx, target.apply(ctx)),
-                        new FollowStep(name, (ctx, from) -> legs(ctx, from, target.apply(ctx)),
-                                timeoutS),
-                        null),
-                new AutoStep() {
-                    private Pose to;
-                    private double startS;
-
-                    @Override
-                    public void start(AutoContext ctx) {
-                        to = target.apply(ctx);
-                        startS = ctx.now();
-                        ctx.robot.drivetrain.hold(to);
-                    }
-
-                    @Override
-                    public boolean update(AutoContext ctx) {
-                        Velocity v = ctx.robot.follower.velocity();
-                        boolean stopped = Math.hypot(v.vx, v.vy) < AutoConstants.STOPPED_SPEED_IN_PER_S
-                                && Math.abs(Math.toDegrees(v.omega)) < AutoConstants.STOPPED_TURN_DEG_PER_S;
-                        return (alreadyAt(ctx, to) && stopped)
-                                || ctx.now() - startS > AutoConstants.ARRIVE_TIMEOUT_S;
-                    }
-
-                    @Override
-                    public String name() {
-                        return "arrive at " + name;
-                    }
-                });
     }
 
     private static boolean alreadyAt(AutoContext ctx, Pose to) {
@@ -213,12 +172,6 @@ public final class Steps {
      * @param approach the robot pose in front of the FLOWER where it stops to collect
      */
     public static AutoStep collectFromFlower(String name, Function<AutoContext, Pose> approach) {
-        return collectFromFlower(name, approach, true);
-    }
-
-    /** As above; with raiseArm false the arm stays down afterwards. */
-    public static AutoStep collectFromFlower(String name, Function<AutoContext, Pose> approach,
-                                             boolean raiseArm) {
         return sequence(name,
                 intake(Intake.State.INTAKE),
                 flowerArmDownAfter(AutoConstants.FLOWER_ARM_DELAY_S),
@@ -227,7 +180,7 @@ public final class Steps {
                 pushTo("into " + name, approach),
                 waitSeconds(AutoConstants.FLOWER_COLLECT_S),
                 pushTo("back off " + name, c -> backOff(approach.apply(c), AutoConstants.FLOWER_BACK_ARM_DOWN_IN)),
-                raiseArm ? flowerArm(false) : instant("arm stays down", c -> { }));
+                flowerArm(false));
     }
 
     // A pose moved straight back (opposite to where it faces) by the given distance.

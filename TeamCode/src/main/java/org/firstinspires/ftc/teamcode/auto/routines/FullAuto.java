@@ -3,9 +3,6 @@ package org.firstinspires.ftc.teamcode.auto.routines;
 import static org.firstinspires.ftc.teamcode.auto.Steps.awaitTip;
 import static org.firstinspires.ftc.teamcode.auto.Steps.collectFromFlower;
 import static org.firstinspires.ftc.teamcode.auto.Steps.driveTo;
-import static org.firstinspires.ftc.teamcode.auto.Steps.driveToAndArrive;
-import static org.firstinspires.ftc.teamcode.auto.Steps.flowerArm;
-import static org.firstinspires.ftc.teamcode.auto.Steps.pushTo;
 import static org.firstinspires.ftc.teamcode.auto.Steps.instant;
 import static org.firstinspires.ftc.teamcode.auto.Steps.toZone;
 import static org.firstinspires.ftc.teamcode.auto.Steps.intake;
@@ -32,11 +29,8 @@ import java.util.List;
 
 /**
  * Start at the chosen preset, shoot the pre-loads from the start (PAIR at B: once the camera
- * sees our CELL up), collect from the wall FLOWER (arm left down), shoot from just back from
- * the back FLOWER (SECOND_SHOT_OFFSET_Y), push into the FLOWER pose, intake and shoot there,
- * raise the arm, then park (the reserve
- * window banks the park). The collection cycles (chooseSource, collect) are not used by
- * this route at the moment.
+ * sees our CELL up), run up to three collection cycles
+ * (each one FLOWER or the GARDEN, then back to shoot), then park (the reserve window banks the park).
  *
  * This file is only the order of steps. Every robot pose and option is in AutoConstants
  * and is read when each step starts, so Panels changes apply without re-initialising.
@@ -57,31 +51,28 @@ public final class FullAuto {
         // until its camera sees our CELL up (the partner's pre-loads tipped the HIVE).
         steps.add(zoneShot());
 
-        // Fixed route after the pre-loads (it replaces the collection cycles, so the cycles
-        // count on the init menu does nothing). The intake runs roller only (INTAKE_ONLY)
-        // between each collect and its shot.
-        // 1. Collect from the wall FLOWER; the arm stays down afterwards.
-        steps.add(collectFromFlower("wall FLOWER", c -> c.pose(AutoConstants.WALL_FLOWER_X,
-                AutoConstants.WALL_FLOWER_Y, AutoConstants.WALL_FLOWER_H), false));
-        steps.add(intake(Intake.State.INTAKE_ONLY));
-        // 2. Second shot from the back FLOWER pose moved SECOND_SHOT_OFFSET_Y in y: only once
-        //    the robot is there and stopped, and after TURRET_SETTLE_S for the turret.
-        steps.add(driveToAndArrive("to second shot", c -> c.pose(AutoConstants.BACK_FLOWER_X,
-                AutoConstants.BACK_FLOWER_Y + AutoConstants.SECOND_SHOT_OFFSET_Y,
-                AutoConstants.BACK_FLOWER_H),
-                AutoConstants.SECOND_SHOT_DRIVE_TIMEOUT_S));
-        steps.add(waitSeconds(AutoConstants.TURRET_SETTLE_S));
-        steps.add(shoot(AutoConstants.SECOND_SHOT_FEED_S));
-        // 3. Straight into the back FLOWER pose with the arm still down, intake there for
-        //    BACK_FLOWER_COLLECT_S and shoot from that pose.
-        steps.add(intake(Intake.State.INTAKE));
-        steps.add(pushTo("into back FLOWER", c -> c.pose(AutoConstants.BACK_FLOWER_X,
-                AutoConstants.BACK_FLOWER_Y, AutoConstants.BACK_FLOWER_H)));
-        steps.add(waitSeconds(AutoConstants.BACK_FLOWER_COLLECT_S));
-        steps.add(intake(Intake.State.INTAKE_ONLY));
-        steps.add(shoot());
-        // 4. Arm up as the robot leaves the back FLOWER, then park.
-        steps.add(flowerArm(false));
+        for (int i = 0; i < 3; i++) {
+            int number = i + 1;
+            int index = i;
+            steps.add(when("cycle " + number,
+                    c -> c.cycles >= number && mayCycle(c) && chooseSource(c, index) != null,
+                    sequence("cycle " + number,
+                            instant("choose source", c -> {
+                                c.cycleIndex = index + 1;
+                                c.chosenSource = chooseSource(c, index);
+                                c.sourceUsed[c.chosenSource.ordinal()] = true;
+                            }),
+                            // Chosen when the step starts: the slot and the up CELL are only
+                            // known by then.
+                            collectChosen(),
+                            // Roller only (no transfer) on the way back and until the shot
+                            // feeds; off again once the burst is done.
+                            intake(Intake.State.INTAKE_ONLY),
+                            zoneShot(),
+                            intake(Intake.State.OFF)),
+                    null));
+        }
+
         steps.add(intake(Intake.State.OFF));
         steps.add(when("park", c -> AutoConstants.PARK_ENABLED,
                 sequence("park",
@@ -97,7 +88,7 @@ public final class FullAuto {
         return new AutoRoutine("Full Auto",
                 c -> AutoSelection.preset.pose(c),
                 steps.toArray(new AutoStep[0]))
-                .withReserve(sequence("reserve park", flowerArm(false), driveToPark()));
+                .withReserve(driveToPark());
     }
 
     private static boolean mayCycle(AutoContext c) {
