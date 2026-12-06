@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.auto.AutoSelection;
+
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.PoseHandoff;
 
@@ -36,9 +36,7 @@ public abstract class MatchTeleOp extends RobotTeleOp {
             robot.drivetrain.setPose(fromAuto);
             telemetry.addData("Start pose from", "end of AUTO");
         } else {
-            robot.drivetrain.setPose(AutoSelection.preset.pose(alliance));
-            telemetry.addData("Start pose from", "start preset %s (%s): place the robot there",
-                    AutoSelection.preset, AutoSelection.preset.where);
+            robot.drivetrain.setPose(new Pose(0, 0, 0));
         }
         return robot;
     }

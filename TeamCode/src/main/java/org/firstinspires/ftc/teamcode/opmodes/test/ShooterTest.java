@@ -50,8 +50,8 @@ public class ShooterTest extends OpMode {
         Robot.voltageScale = hubManager.getVoltageScale(nowNs);
 
         shooter.state = SHOOTER_ON ? Shooter.State.ENABLED : Shooter.State.DISABLED;
-        shooter.shootRpmOverride = TARGET_RPM;
-        shooter.update(nowNs);
+        shooter.shootRpm = TARGET_RPM;
+        shooter.update();
 
         boolean feeding = gamepad1.right_trigger > ControlsConstants.TRIGGER_THRESHOLD;
         intake.state = feeding ? Intake.State.SHOOT : Intake.State.OFF;

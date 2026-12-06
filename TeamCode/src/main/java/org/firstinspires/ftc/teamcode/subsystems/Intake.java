@@ -16,12 +16,9 @@ import org.firstinspires.ftc.teamcode.utils.MathUtil;
  */
 public class Intake implements Subsystem {
     public State state;
-
     public enum State {
         OFF,
         INTAKE,
-        // Roller only, transfer stopped (IntakeConstants.INTAKE_ONLY_POWER). The auto uses
-        // it between collecting and shooting.
         INTAKE_ONLY,
         SHOOT,
         REVERSE
@@ -30,14 +27,9 @@ public class Intake implements Subsystem {
     private final DcMotor transferMotor;
     private final Servo blockerServo;
 
-    // What the intake should do. Set these, then call update() to apply them.
     public boolean blockerOpen;
     private double transferPower;
     private double intakePower;
-    // Transfer power at nominal voltage, for example a slower feed while shooting.
-    // NaN means use IntakeConstants.TRANSFER_POWER.
-    public double transferPowerOverride = Double.NaN;
-
     public Intake(HardwareMap hardwareMap) {
         intakeMotor = hardwareMap.get(DcMotor.class, IntakeConstants.INTAKE_MOTOR_NAME);
         transferMotor = hardwareMap.get(DcMotor.class, IntakeConstants.TRANSFER_MOTOR_NAME);
@@ -49,7 +41,6 @@ public class Intake implements Subsystem {
         blockerServo.setPosition(IntakeConstants.BLOCKER_CLOSED_POSITION);
     }
 
-    /** Apply intakeOn, transferOn and blockerOpen to the motors and servo. Call every loop. */
     public void update() {
         blockerServo.setPosition(blockerOpen
                 ? IntakeConstants.BLOCKER_OPEN_POSITION

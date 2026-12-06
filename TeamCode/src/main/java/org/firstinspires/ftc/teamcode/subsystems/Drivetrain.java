@@ -109,73 +109,11 @@ public class Drivetrain implements Subsystem {
         follower.update();
     }
 
-    /** Start following a path. Keep calling update() every loop until isBusy() is false. */
-    public void follow(Path path) {
-        follower.follow(path);
-    }
-
-    /** True while a path is still being followed. */
-    public boolean isBusy() {
-        return follower.isBusy();
-    }
-
-    /**
-     * Raw robot-centric drive for an auto (no path, no easing). Call every loop; call
-     * hold() afterwards to stop.
-     *
-     * @param forward    positive = robot front
-     * @param strafeLeft positive = robot left
-     * @param turnCcw    positive = counter-clockwise
-     */
-    public void driveRobotCentric(double forward, double strafeLeft, double turnCcw) {
-        follower.manual(new DrivePowers(forward, strafeLeft, turnCcw));
-    }
-
-    /** Drive to a pose and hold it against being pushed. */
-    public void hold(Pose pose) {
-        follower.hold(pose);
-    }
-
     /** Where the localizer thinks the robot is, as of the last update(). */
     public Pose getPose() {
         return follower.pose();
     }
 
-    /**
-     * Shake side to side around {@code center}: strafe left under power until the robot is
-     * half of {@code totalIn} left of it, then right until it is half to the right, and
-     * so on. Switches early after {@code maxSideS} on one side. Call every loop; the
-     * follower runs from update().
-     */
-    public void shiftAround(Pose center, double totalIn, double power, double maxSideS, double nowS) {
-        Pose now = follower.pose();
-        double h = center.heading();
-        // How far the robot is to the left of the centre, along its own left.
-        double offset = -(now.x() - center.x()) * sin(h) + (now.y() - center.y()) * cos(h);
-        double half = totalIn / 2.0;
-
-        if (shiftSide == 0) {
-            shiftSide = 1;
-            shiftSideStartS = nowS;
-        }
-        boolean reached = shiftSide > 0 ? offset >= half : offset <= -half;
-        if (reached || nowS - shiftSideStartS >= maxSideS) {
-            shiftSide = -shiftSide;
-            shiftSideStartS = nowS;
-        }
-
-        // Robot-centric; Pedro's strafe is positive to the left.
-        follower.manual(new DrivePowers(0, shiftSide * power, 0));
-    }
-
-    /** Stop shifting; the next shiftAround() starts again from its first side. */
-    public void endShift() {
-        shiftSide = 0;
-    }
-
-    // Tell the localizer it is now at newPose. If the follower is holding position, move
-    // the hold target too: it is stored in the old coordinates, so leaving it would make
-    // the robot drive and spin back to "where it was" in the new frame.
     private void moveOrigin(Pose newPose) {
         follower.setPose(newPose);
         if (follower.holding()) {

@@ -21,42 +21,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * The whole robot. An OpMode only has to forward its lifecycle:
- *
- *   init()  -> robot = new Robot(this);
- *   start() -> robot.start();     // enables the shooter
- *   loop()  -> robot.update();
- *   stop()  -> robot.stop();
- *
- * Each update() runs, in order:
- *   1. beginLoop(): clear the hubs' bulk cache, so this loop's sensor reads are fresh,
- *      then set nowNs, loopSeconds and voltageScale
- *   2. controls.update(): work out this loop's button presses
- *   3. runDrive(): field-centric drive from gamepad 1 (or face-the-stick drive while the
- *      right stick is held up / down), plus odometry
- *   4. runResetPose(): d-pad right / left (either gamepad) put the pose back to the reset
- *      spot on the drivers' right / left (ControlsConstants.RESET_*); driver back / share
- *      resets the heading only (robot squared up facing away from the drivers)
- *   5. runShotController(): shot mode, manual turret, shoot button -> ShotController
- *   6. runIntake(): intake roller, transfer and blocker from the trigger and shot state
- *   7. runFlowerArm(): Y toggles the flower arm up / down
- *   8. telemetry from every subsystem in the subsystems list
- *
- * An autonomous (auto/AutoOpMode) uses the same parts without the gamepads: beginLoop(),
- * drivetrain.update() to follow its path, shotController.update() with shootPressed set by
- * the routine, runIntake(state), flowerArm.update(), then updateTelemetry().
- *
- * Aiming is from odometry only (ShotSolver aims at the CELL on the robot's side of the
- * HIVE, from the pose), so the pose
- * must be in the field frame: AUTO hands its last pose to TeleOp, and the reset-pose
- * buttons put it back on a known spot if it drifts.
- *
- * Other classes read the loop timing from here (robot.nowNs, robot.loopSeconds) and
- * the battery compensation from Robot.voltageScale, rather than timing things themselves.
- * Hardware details live in the subsystems, tunable numbers in constants/, and button
- * bindings in Controls.
- */
 public class Robot {
     OpMode opmode;
     HardwareMap hardwareMap;
@@ -70,29 +34,18 @@ public class Robot {
     public Shooter shooter;
     public Follower follower;
     List<Subsystem> subsystems;
-
     public ShotSolver shotSolver;
     public ShotController shotController;
-
     Controls controls;
-
-    // True while the driver holds the right stick up or down past BUTTERFLY_THRESHOLD:
-    // the robot turns to face the left stick (up) or away from it (down) as it drives.
     public boolean tankMode = false;
-
-    // System.nanoTime() at the start of the current loop, or 0 before the first loop.
     public long nowNs;
-    // Seconds between the start of the previous loop and this one; 0 on the first loop.
     public double loopSeconds;
-    // Nominal voltage / battery voltage, from HubManager; 1.0 until the first loop.
-    // Static so subsystems can read Robot.voltageScale without a Robot reference.
-    public static double voltageScale = 1.0;
+    public static double voltageScale;
 
     public Robot(OpMode opMode) {
         hardwareMap = opMode.hardwareMap;
         telemetry = opMode.telemetry;
-        voltageScale = 1.0;  // don't carry over the last OpMode's reading
-
+        voltageScale = 1.0;
         hubManager = new HubManager(hardwareMap);
         follower = Constants.create(hardwareMap);
 
@@ -109,12 +62,12 @@ public class Robot {
 
         controls = new Controls(opMode);
     }
-
     public void start() {
         shooter.state = Shooter.State.ENABLED;
     }
     public void update() {
-        beginLoop();
+        hubManager.clearBulkCache();
+        updateLoopTime();
         controls.update();
         runDrive();
         runResetPose();
@@ -124,29 +77,12 @@ public class Robot {
 
         updateTelemetry();
     }
-
-    /**
-     * Start of every loop, TeleOp or Auto: clear the bulk cache so sensor reads are fresh,
-     * then set the loop time and voltage. update() calls it; an auto calls it itself.
-     */
-    public void beginLoop() {
-        hubManager.clearBulkCache();
-        updateLoopTime();
-    }
-
-    // Called once at the top of each loop so every class sees the same time and voltage.
     private void updateLoopTime() {
         long now = System.nanoTime();
         loopSeconds = nowNs == 0 ? 0 : (now - nowNs) / 1e9;
         nowNs = now;
         voltageScale = hubManager.getVoltageScale(nowNs);
     }
-
-    // Left stick drives (field-centric), right stick x turns. Holding the right stick up
-    // past BUTTERFLY_THRESHOLD turns the robot to face the left stick's direction instead;
-    // holding it down turns the back toward it. See Drivetrain.driveFacingStick.
-    // The pose is in the shared (red) field frame, where red's drivers look along +X. Blue's
-    // drivers stand at the other end looking along -X, so their sticks are turned around.
     private void runDrive() {
         double flip = alliance == Alliance.BLUE ? -1 : 1;
         double forward = controls.forward() * flip;
@@ -161,12 +97,6 @@ public class Robot {
         }
         drivetrain.update();
     }
-
-    // D-pad right / left on either gamepad: the robot is at the reset spot on the drivers'
-    // right / left (ControlsConstants.RESET_RIGHT_* / RESET_LEFT_*), so put the pose back
-    // there. Use it when odometry has drifted and the aim is off. Driver back / share only
-    // fixes the heading (ControlsConstants.RESET_HEADING_H) for when field-centric drive is
-    // off but the robot isn't at a reset spot.
     private void runResetPose() {
         if (controls.resetPoseRightPressed()) {
             drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetRight()));
@@ -180,16 +110,7 @@ public class Robot {
             drivetrain.setPose(new Pose(now.x(), now.y(), heading));
         }
     }
-
-    // Right stick button toggles auto/manual aim. In manual the operator's right stick
-    // turns the turret. Either right trigger runs the shot sequence.
     private void runShotController() {
-        if (controls.shotModeTogglePressed)
-            shotController.automaticShot = !shotController.automaticShot;
-
-        if (!shotController.automaticShot) {
-            shotController.manualMoveTurret(controls.manualTurret());
-        }
         shotController.shootPressed = controls.shoot();
         shotController.shooterRpmOffset = controls.shooterRPMOffset;
         shotController.update();
@@ -198,21 +119,8 @@ public class Robot {
     // Either left trigger runs the intake roller and transfer; either left bumper runs
     // them backwards.
     private void runIntake() {
-        Intake.State requested = Intake.State.OFF;
-        if (controls.intake())
-            requested = Intake.State.INTAKE;
-        else if (controls.intakeReverse())
-            requested = Intake.State.REVERSE;
-        runIntake(requested);
-    }
-
-    /**
-     * Run the intake for this loop. The shot sequence comes first: the blocker opens for
-     * BLOCKER_OPEN and SHOOTING, and SHOOTING feeds. Otherwise the blocker is closed and the
-     * intake does what was asked. Call after shotController.update(). Auto calls this directly.
-     */
-    public void runIntake(Intake.State requested) {
         intake.state = Intake.State.OFF;
+        intake.blockerOpen = false;
 
         if (shotController.state == ShotController.State.BLOCKER_OPEN) {
             intake.blockerOpen = true;
@@ -220,15 +128,15 @@ public class Robot {
             intake.blockerOpen = true;
             intake.state = Intake.State.SHOOT;
         }
-        else {
-            intake.blockerOpen = false;
-            intake.state = requested;
+        else if (controls.intake()){
+            intake.state = Intake.State.INTAKE;
+        }
+        if (controls.intakeReverse()) {
+            intake.state = Intake.State.REVERSE;
         }
 
         intake.update();
     }
-
-    // Y on either gamepad toggles the flower arm. It starts up.
     private void runFlowerArm() {
         if (controls.flowerTogglePressed)
             flowerArm.down = !flowerArm.down;
