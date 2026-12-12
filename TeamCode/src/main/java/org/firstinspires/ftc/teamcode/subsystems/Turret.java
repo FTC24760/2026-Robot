@@ -17,7 +17,6 @@ public class Turret implements Subsystem {
     private final Servo rightServo;
 
     private double position = TurretConstants.START_POSITION;
-    private double feedforward = 0;
     /** Set by ShotController each loop: true while feeding, to add SHOOT_TRIM_DEG. */
     public boolean shooting;
 
@@ -25,10 +24,6 @@ public class Turret implements Subsystem {
     public Turret(HardwareMap hardwareMap) {
         leftServo = hardwareMap.get(Servo.class, TurretConstants.LEFT_SERVO_NAME);
         rightServo = hardwareMap.get(Servo.class, TurretConstants.RIGHT_SERVO_NAME);
-    }
-
-    public void setFeedforward(double angularVelocity) {
-        feedforward = angularVelocity * TurretConstants.kF;
     }
 
     /**
@@ -43,17 +38,28 @@ public class Turret implements Subsystem {
     }
 
     /**
-     * Auto-align from a camera fixed to the chassis: turn to the servo position that
-     * points the turret at a bearing measured from robot forward. Call every loop.
+     * Auto-aim: turn to point at a bearing measured from robot forward. Call every loop.
      *
-     * @param bearingRad  direction to the target, radians to the left of robot forward
+     * The servos lag behind what they are told, so while the bearing is changing (robot
+     * turning or driving) the turret is aimed TurretConstants.AIM_LEAD_SECONDS ahead:
+     * at bearingRad + rateRadPerS * AIM_LEAD_SECONDS. With the lead tuned to the servos'
+     * lag, the turret is on target while turning instead of trailing behind it.
+     *
+     * @param bearingRad  direction to the target now, radians to the left of robot forward
+     * @param rateRadPerS how fast that bearing is changing, rad/s (positive = moving left);
+     *                    from ShotSolver, out of odometry velocity
      * @param loopSeconds time since the previous loop
      */
-    public void pointAt(double bearingRad, double loopSeconds) {
-        // Ignore tiny changes: chasing every bit of camera and odometry noise makes the
-        // servo buzz back and forth.
-        double errorRad = bearingRad - getAngle();
-        if (Math.abs(errorRad) < Math.toRadians(TurretConstants.AIM_DEADBAND_DEG)) {
+    public void pointAt(double bearingRad, double rateRadPerS, double loopSeconds) {
+        double goalRad = bearingRad + rateRadPerS * TurretConstants.AIM_LEAD_SECONDS;
+        double errorRad = goalRad - getAngle();
+
+        // Standing still, ignore tiny changes: chasing every bit of odometry noise makes
+        // the servo buzz back and forth. While the bearing is moving, follow it exactly
+        // (a deadband there would make the turret trail by the deadband and step).
+        boolean bearingSteady = Math.abs(rateRadPerS)
+                < Math.toRadians(TurretConstants.AIM_DEADBAND_MAX_RATE_DEG_PER_S);
+        if (bearingSteady && Math.abs(errorRad) < Math.toRadians(TurretConstants.AIM_DEADBAND_DEG)) {
             setPosition(position);
             return;
         }
@@ -114,8 +120,8 @@ public class Turret implements Subsystem {
         // The trim moves only what the servos are told, not the aim position kept here.
         double trimDeg = TurretConstants.HOLD_TRIM_DEG + (shooting ? TurretConstants.SHOOT_TRIM_DEG : 0);
         double trim = radiansToPosition(Math.toRadians(trimDeg));
-        leftServo.setPosition(this.position + TurretConstants.LEFT_SERVO_OFFSET + feedforward + trim);
-        rightServo.setPosition(this.position + TurretConstants.RIGHT_SERVO_OFFSET + feedforward + trim);
+        leftServo.setPosition(this.position + TurretConstants.LEFT_SERVO_OFFSET + trim);
+        rightServo.setPosition(this.position + TurretConstants.RIGHT_SERVO_OFFSET + trim);
     }
 
     public double getPosition() {

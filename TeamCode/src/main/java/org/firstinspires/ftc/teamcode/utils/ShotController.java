@@ -13,8 +13,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  * per loop. Robot.runIntake() reads {@link #state} to open the blocker and feed.
  *
  * Aim modes (automaticShot):
- *   true   turret and wheel speed come from ShotSolver (odometry to the up CELL), with
- *          angular-velocity feedforward
+ *   true   turret and wheel speed come from ShotSolver (odometry to the up CELL, shifted
+ *          for the robot's velocity when shooting on the move), with the turret leading
+ *          the bearing's rate of change so it does not trail while the robot turns
  *   false  turret follows the operator's stick; wheel runs at ShooterConstants.MANUAL_RPM
  * Either way shooterRpmOffset is added to the wheel speed.
  */
@@ -94,10 +95,8 @@ public class ShotController {
     private void runTurret(double loopSeconds) {
         turret.shooting = state == State.SHOOTING;
         if (automaticShot) {
-            turret.setFeedforward(shotSolver.getAngularVelocity());
-            turret.pointAt(shotSolver.turretAngle, loopSeconds);
+            turret.pointAt(shotSolver.turretAngle, shotSolver.turretRate, loopSeconds);
         } else {
-            turret.setFeedforward(0);
             turret.move(manualTurretInput, loopSeconds);
         }
     }
@@ -122,6 +121,12 @@ public class ShotController {
         telemetry.addData("Aim", automaticShot ? "auto (odometry)" : "manual");
         telemetry.addData("Aiming at CELL", shotSolver.upSide);
         telemetry.addData("Distance to CELL in", "%.1f", shotSolver.targetDistanceIn);
+        telemetry.addData("Turret rate deg/s", "%.0f", Math.toDegrees(shotSolver.turretRate));
+        if (shotSolver.aimPoint != null) {
+            telemetry.addData("Flight s / aim shift in", "%.2f / %.1f", shotSolver.flightS,
+                    Math.hypot(shotSolver.aimPoint.x() - shotSolver.target.x(),
+                            shotSolver.aimPoint.y() - shotSolver.target.y()));
+        }
         telemetry.addData("Shooter RPM offset", "%+.0f", shooterRpmOffset);
     }
 }

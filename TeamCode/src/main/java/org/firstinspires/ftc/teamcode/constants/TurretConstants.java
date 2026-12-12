@@ -6,7 +6,6 @@ import com.bylazar.configurables.annotations.Configurable;
 public class TurretConstants {
     public static String LEFT_SERVO_NAME = "leftturret";
     public static String RIGHT_SERVO_NAME = "rightturret";
-    public static double kF = 0.025;
     public static double LEFT_SERVO_OFFSET = 0.0;
     public static double RIGHT_SERVO_OFFSET = 0.0;
 
@@ -35,16 +34,22 @@ public class TurretConstants {
     // Fastest the turret may move while auto-aligning, in servo position per second.
     // Raised from 1.0 so the command is never slower than the servo itself.
     public static double AUTO_MAX_RATE = 3.0;
-    // Aim this far ahead of where the robot is now, using odometry velocity, to make up
-    // for the servo's own lag while driving or turning. 0 turns it off. If the turret
-    // overshoots when the robot stops turning, lower it.
-    // Set to 0 first if the turret jitters, to see whether the lead is the cause.
-    public static double AIM_LEAD_SECONDS = 0.03;
+    // Velocity lead for auto-aim, seconds: the turret is aimed where the target bearing
+    // will be this long from now (bearing + bearing rate x this), to cancel the servos' lag
+    // while the robot turns or drives. It replaces the old kF feedforward, which pushed the
+    // turret the wrong way (left while the robot turned left) and so made it trail more.
+    // Tune: spin the robot in place at a steady rate with auto-aim on. Turret trails the
+    // target -> raise; turret runs ahead / overshoots when the robot stops -> lower.
+    // 0 turns it off. Roughly the servos' response time plus one loop.
+    public static double AIM_LEAD_SECONDS = 0.10;
     // Auto-aim leaves the turret alone until the aim point moves more than this, so it
     // does not buzz on noise. Raise it if it still jitters; lower it if aim is too coarse.
     public static double AIM_DEADBAND_DEG = 0.75;
+    // The deadband only applies while the bearing changes slower than this (deg/s), i.e.
+    // the robot is about still. Faster than this the turret follows every loop.
+    public static double AIM_DEADBAND_MAX_RATE_DEG_PER_S = 5;
     // Where the turret's pivot is relative to the robot centre, metres. CALIBRATE.
-    // Matters most up close.
+    // Matters most up close, and for aim while turning (the pivot swings around the centre).
     public static double PIVOT_FORWARD_M = 0.0;
     public static double PIVOT_LEFT_M = 0.0;
     // Only used by Turret.track() (closed-loop on camera error), which auto-aim no longer
