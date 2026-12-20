@@ -97,6 +97,30 @@ public class Drivetrain implements Subsystem {
         driveFieldCentric(forward * scale, strafe * scale, -turn);
     }
 
+    /**
+     * Face-the-stick drive with the butterfly pods down (v2): the robot cannot strafe, so it
+     * turns to face the stick (or away from it) and drives only along its own axis, by the
+     * stick scaled with the cosine of the heading error (never backwards; it stops instead).
+     * Same stick meaning and settings as driveFacingStick. Call once per loop.
+     */
+    public void driveTank(double forward, double strafe, boolean faceAway) {
+        double mag = Math.min(1.0, hypot(forward, strafe));
+        if (mag < DriveConstants.FACE_STICK_DEADBAND) {
+            driveRobotCentric(0, 0, 0);
+            return;
+        }
+        double target = atan2(-strafe, forward);
+        if (faceAway) {
+            target += Math.PI;
+        }
+        double error = target - follower.pose().heading();
+        error = atan2(sin(error), cos(error));
+        double travel = pow(mag, ControlsConstants.DRIVE_EXPONENT) * Math.max(0, cos(error));
+        double turn = MathUtil.clamp(DriveConstants.FACE_STICK_KP * error,
+                -DriveConstants.FACE_STICK_MAX_TURN, DriveConstants.FACE_STICK_MAX_TURN);
+        driveRobotCentric(faceAway ? -travel : travel, 0, turn);
+    }
+
     // ---- Autonomous ----
 
     /** Tell the localizer where the robot is. Call once at the start of an auto. */

@@ -4,10 +4,11 @@ import com.bylazar.configurables.annotations.Configurable;
 
 /**
  * TeleOp shooting help (utils/ShootGate): the robot decides when a shot can score and gets
- * ready for it; the driver only holds shoot. Every part is OFF by default, so TeleOp behaves
- * as before until the drivers have practised with it, and because the shooting zone is only
- * as big as the shot table's calibrated rows (one row today: a 12 in wide ring).
- * TeleOp only; AUTO has its own shot logic.
+ * ready for it; the driver only presses shoot. ON by default on the current robot too
+ * (decided 2026-12-20: run it, see how it works, find the gaps). Each part can be turned
+ * off here. The shooting zone is only as big as the shot table's calibrated rows: with one
+ * row it is a ring 2 x ShotTableConstants.OUT_OF_RANGE_MARGIN_IN (12 in) wide; raise that
+ * margin to try the help before the table is calibrated. TeleOp only; AUTO has its own.
  */
 @Configurable
 public class ShootGateConstants {
@@ -17,7 +18,7 @@ public class ShootGateConstants {
     // hood settled (v2), and the robot slower than MAX_SPEED_IN_PER_S and turning slower
     // than MAX_TURN_DEG_PER_S. Checked before the blocker opens and before every ball: if it
     // fails mid-burst, feeding pauses until it passes again. PLACEHOLDERS: tune on the robot.
-    public static boolean FIRE_GATE = false;
+    public static boolean FIRE_GATE = true;
     public static double AIM_READY_DEG = 2.0;
     public static double AIM_SETTLE_S = 0.15;
     public static double MAX_SPEED_IN_PER_S = 15;
@@ -30,7 +31,7 @@ public class ShootGateConstants {
     // AUTO, with hysteresis). Ready to fire = in the zone, loaded (below) and, with
     // FIRE_GATE, set up. The drivers get a rumble when it becomes ready and a gamepad LED:
     // green ready, red not.
-    public static boolean ZONE_ENABLED = false;
+    public static boolean ZONE_ENABLED = true;
     // With the zone on: holding shoot outside the zone (or before ready) waits; the shot
     // goes the moment the robot is ready. Off: the shoot button fires anywhere, as before.
     public static boolean ZONE_GATES_SHOT = true;
@@ -47,7 +48,7 @@ public class ShootGateConstants {
     public static double READY_RUMBLE_COOLDOWN_S = 2.0;
     public static boolean READY_LED = true;
 
-    // ---- Camera veto (on by default; only acts while ZONE_ENABLED or FIRE_GATE is on). ----
+    // ---- Camera veto (only acts while ZONE_ENABLED or FIRE_GATE is on). ----
     // The camera never decides "ready": the driver drives to the up side. But if the camera
     // sees the CELL we aim at facing down (or the other CELL up), the robot is on the down
     // side: not ready, telemetry says so, and with FIRE_GATE feeding pauses (this also stops
@@ -64,7 +65,7 @@ public class ShootGateConstants {
     // or TAP_PULSES pulses with PULSE_FEED. Another tap cancels. The pilot counts the POLLEN
     // to pick up; the burst empties whatever is on board (no ball sensor). Off: hold to
     // shoot, release to stop, as before. PLACEHOLDERS: set TAP_FEED_S to what empties 4 balls.
-    public static boolean SHOOT_ON_TAP = false;
+    public static boolean SHOOT_ON_TAP = true;
     public static double TAP_FEED_S = 1.0;
     public static int TAP_PULSES = 4;
 
@@ -72,7 +73,7 @@ public class ShootGateConstants {
     // On: while shooting, the transfer pushes one ball per pulse (PULSE_ON_MS), rests at
     // least PULSE_OFF_MS, and starts the next pulse only once the wheel is back at speed,
     // so each ball leaves at the table speed. Off: it feeds continuously, as before.
-    public static boolean PULSE_FEED = false;
+    public static boolean PULSE_FEED = true;
     public static double PULSE_ON_MS = 140;
     public static double PULSE_OFF_MS = 150;
 }

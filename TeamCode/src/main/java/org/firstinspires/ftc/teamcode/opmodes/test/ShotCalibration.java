@@ -20,12 +20,15 @@ import java.util.List;
 
 /**
  * Fill ShotTableConstants with measured shots. Runs the normal TeleOp (drive, intake, shoot,
- * auto-aim from odometry, all the usual buttons in Controls), plus:
+ * auto-aim from odometry, all the usual buttons in Controls) without the shooting help
+ * (ShootGateConstants: no zone gate, fire gate or tap to shoot: hold shoot to fire anywhere),
+ * plus:
  *
  *   operator d-pad up / down   wheel speed trim (the usual TeleOp RPM trim)
- *   operator bumpers           hood -/+ HOOD_STEP (only moves it with HoodConstants.HOOD_ENABLED)
+ *   operator B / X             hood + / - HOOD_STEP (only moves it with HoodConstants.HOOD_ENABLED)
  *   operator A                 record a row: distance, RPM and hood now
- *   operator X                 back to the table: trim 0, hood from the table
+ *   operator right bumper      back to the table: trim 0, hood from the table
+ * (Operator left bumper stays reverse intake, as in TeleOp.)
  *
  * How to use: start at a start preset (or press d-pad right / left at a reset spot) so the
  * pose is right; the distance comes from odometry, as in matches. Drive to a spot, shoot,
@@ -53,6 +56,8 @@ public class ShotCalibration extends OpMode {
     public void init() {
         robot = new Robot(this);
         robot.alliance = ALLIANCE;
+        // Shoot from anywhere, hold to shoot: no zone gate or other TeleOp shooting help.
+        robot.calibrating = true;
         robot.drivetrain.setPose(AutoSelection.preset.pose(ALLIANCE));
         telemetry.addData("Place the robot at", "start preset %s (%s), or reset the pose there",
                 AutoSelection.preset, AutoSelection.preset.where);
@@ -66,13 +71,13 @@ public class ShotCalibration extends OpMode {
     @Override
     public void loop() {
         double table = robot.shotSolver.hoodAngle;
-        if (hoodUp.rose(gamepad2.right_bumper)) {
+        if (hoodUp.rose(gamepad2.b)) {
             robot.shotSolver.hoodOverride = clampHood(currentHood(table) + HOOD_STEP);
         }
-        if (hoodDown.rose(gamepad2.left_bumper)) {
+        if (hoodDown.rose(gamepad2.x)) {
             robot.shotSolver.hoodOverride = clampHood(currentHood(table) - HOOD_STEP);
         }
-        if (reset.rose(gamepad2.x)) {
+        if (reset.rose(gamepad2.right_bumper)) {
             robot.shotSolver.hoodOverride = Double.NaN;
             robot.controls.shooterRPMOffset = 0;
         }
@@ -92,7 +97,7 @@ public class ShotCalibration extends OpMode {
         telemetry.addData("Distance to CELL", "%.1f in, %.0f deg off its axis", distance, offAxis);
         telemetry.addData("Trying", "%.0f RPM, hood %.3f%s", rpm, hood,
                 robot.hood.inUse() ? "" : "  (hood not moved: HOOD_ENABLED off or no servo)");
-        telemetry.addLine("Op: d-pad RPM | bumpers hood | A record | X back to table");
+        telemetry.addLine("Op: d-pad RPM | B/X hood +/- | A record | RB back to table");
         for (int i = 0; i < rows.size(); i++) {
             telemetry.addData("Row " + (i + 1), rows.get(i));
         }

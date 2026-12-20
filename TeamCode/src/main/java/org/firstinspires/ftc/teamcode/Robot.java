@@ -74,6 +74,8 @@ public class Robot {
     public Shooter shooter;
     // v2 hood; does nothing unless HoodConstants.HOOD_ENABLED and the servo is configured.
     public Hood hood;
+    // v2 butterfly pods; do nothing unless ButterflyConstants.ENABLED and configured.
+    public Butterfly butterfly;
     public Follower follower;
     List<Subsystem> subsystems;
 
@@ -81,6 +83,9 @@ public class Robot {
     public ShotController shotController;
     // TeleOp shooting help (zone, ready signal, fire gate); all off by default.
     public ShootGate shootGate;
+    // True in Test: Shot Calibration: the shooting help (zone gate, fire gate, pre-spin, tap
+    // to shoot, pulse feed, ready signal) is bypassed, so it can shoot from anywhere.
+    public boolean calibrating;
     // TeleOp camera for the shooting help's veto (ShootGate); built on first need, null
     // without a Limelight. AUTO builds its own.
     public Vision teleVision;
@@ -120,8 +125,9 @@ public class Robot {
         turret = new Turret(hardwareMap);
         shooter = new Shooter(hardwareMap);
         hood = new Hood(hardwareMap);
+        butterfly = new Butterfly(hardwareMap);
         subsystems = new ArrayList<>(Arrays.asList(drivetrain,
-                intake, flowerArm, turret, shooter, hood));
+                intake, flowerArm, turret, shooter, hood, butterfly));
 
         shotSolver = new ShotSolver(this);
         shotController = new ShotController(this);
@@ -174,7 +180,11 @@ public class Robot {
         double rotate = controls.rotate();
 
         tankMode = controls.butterflyEngage();
-        if (tankMode) {
+        // v2: pods down while face-the-stick drive is held, then tank drive (no strafing).
+        butterfly.setDown(tankMode);
+        if (tankMode && butterfly.isDown()) {
+            drivetrain.driveTank(forward, strafe, controls.tankDirection() < 0);
+        } else if (tankMode) {
             drivetrain.driveFacingStick(forward, strafe, controls.tankDirection() < 0);
         } else {
             drivetrain.driveFieldCentric(forward, strafe, rotate);
@@ -211,7 +221,7 @@ public class Robot {
             shotController.manualMoveTurret(controls.manualTurret());
         }
         boolean shootDown = controls.shoot();
-        if (ShootGateConstants.SHOOT_ON_TAP) {
+        if (ShootGateConstants.SHOOT_ON_TAP && !calibrating) {
             if (shootDown && !shootWasDown) {
                 shotArmed = !shotArmed;
             }
@@ -225,10 +235,10 @@ public class Robot {
         }
         shootWasDown = shootDown;
         shotController.shooterRpmOffset = controls.shooterRPMOffset;
-        shotController.teleop = true;
+        shotController.teleop = !calibrating;
         shotController.intaking = controls.intake();
         // Camera veto: read the Limelight only while it is active.
-        if (ShootGate.vetoOn()) {
+        if (ShootGate.vetoOn() && !calibrating) {
             if (!teleVisionTried) {
                 teleVisionTried = true;
                 try {
@@ -242,7 +252,7 @@ public class Robot {
             }
         }
         // Pre-spin (zone + PRESPIN_IN_ZONE): the wheel only in the zone or while shooting.
-        shooter.state = shootGate.wantsWheel(shotController.shootPressed
+        shooter.state = calibrating || shootGate.wantsWheel(shotController.shootPressed
                 || shotController.state != ShotController.State.IDLE)
                 ? Shooter.State.ENABLED : Shooter.State.DISABLED;
         shotController.update();
@@ -251,7 +261,7 @@ public class Robot {
 
     // Rumble both gamepads when the robot becomes ready to fire, and show it on the LED.
     private void readySignal() {
-        if (!shootGate.zoneOn() && !ShootGateConstants.FIRE_GATE) {
+        if (calibrating || (!shootGate.zoneOn() && !ShootGateConstants.FIRE_GATE)) {
             return;
         }
         boolean ready = shootGate.isReady();
@@ -313,7 +323,9 @@ public class Robot {
         if (ShootGateConstants.SHOOT_ON_TAP && shotArmed) {
             telemetry.addLine("Shot armed: fires when ready (tap again to cancel)");
         }
-        shootGate.addTelemetry(telemetry);
+        if (!calibrating) {
+            shootGate.addTelemetry(telemetry);
+        }
         shotController.addTelemetry(telemetry);
         for (Subsystem subsystem : subsystems) {
             subsystem.addTelemetry(telemetry);
