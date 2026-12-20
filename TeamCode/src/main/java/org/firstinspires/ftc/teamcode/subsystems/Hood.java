@@ -16,6 +16,8 @@ import org.firstinspires.ftc.teamcode.utils.MathUtil;
 public class Hood implements Subsystem {
     private final Servo servo;
     private double position = Double.NaN;
+    // System.nanoTime() when the commanded position last moved by more than the deadband.
+    private long lastMoveNs;
 
     /** Does not move the servo; it first moves on the first call to setPosition. */
     public Hood(HardwareMap hardwareMap) {
@@ -25,7 +27,12 @@ public class Hood implements Subsystem {
     public void setPosition(double position) {
         double low = Math.min(HoodConstants.HOOD_DOWN_POSITION, HoodConstants.HOOD_UP_POSITION);
         double high = Math.max(HoodConstants.HOOD_DOWN_POSITION, HoodConstants.HOOD_UP_POSITION);
-        this.position = MathUtil.clamp(position, low, high);
+        double clamped = MathUtil.clamp(position, low, high);
+        if (Double.isNaN(this.position)
+                || Math.abs(clamped - this.position) > HoodConstants.HOOD_SETTLE_DEADBAND) {
+            lastMoveNs = System.nanoTime();
+            this.position = clamped;
+        }
 
         if (servo != null) {
             // Direction is set every call so a change made live in Panels takes effect.
@@ -44,6 +51,17 @@ public class Hood implements Subsystem {
         return servo != null;
     }
 
+    /** True when the hood is enabled and its servo is in the configuration (v2). */
+    public boolean inUse() {
+        return HoodConstants.HOOD_ENABLED && servo != null;
+    }
+
+    /** True once the commanded position has been steady for HOOD_SETTLE_S. */
+    public boolean isSettled(long nowNs) {
+        return !Double.isNaN(position)
+                && (nowNs - lastMoveNs) * 1e-9 >= HoodConstants.HOOD_SETTLE_S;
+    }
+
     public double getPosition() {
         return position;
     }
@@ -53,6 +71,9 @@ public class Hood implements Subsystem {
     }
     @Override
     public void addTelemetry(Telemetry telemetry) {
+        if (!HoodConstants.HOOD_ENABLED) {
+            return;
+        }
         if (servo == null) {
             telemetry.addData("Hood", "NO SERVO \"%s\" in the configuration", HoodConstants.HOOD_SERVO_NAME);
         } else {

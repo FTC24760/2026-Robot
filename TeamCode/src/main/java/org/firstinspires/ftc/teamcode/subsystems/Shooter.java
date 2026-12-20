@@ -104,8 +104,12 @@ public class Shooter implements Subsystem {
 
     /** True when the wheel is at shooting speed, close enough to feed the next ball. */
     public boolean isAtTargetRpm() {
-        // TODO placeholder: always ready. Replace with a real check against getTargetRpm().
-        return true;
+        // Off (the current robot): always ready, as before.
+        if (!ShooterConstants.WAIT_FOR_SPEED) {
+            return true;
+        }
+        return state == State.ENABLED
+                && Math.abs(getActualRpm() - getTargetRpm()) <= ShooterConstants.READY_TOLERANCE_RPM;
     }
 
     @Override

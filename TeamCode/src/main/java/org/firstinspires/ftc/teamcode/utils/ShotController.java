@@ -71,7 +71,9 @@ public class ShotController {
 
         switch (state) {
             case IDLE:
-                if (shooter.isAtTargetRpm()) {
+                // v2 hood: also wait for it to reach the table position (no feedback).
+                if (shooter.isAtTargetRpm()
+                        && (!robot.hood.inUse() || robot.hood.isSettled(robot.nowNs))) {
                     state = State.BLOCKER_OPEN;
                     blockerOpenedNs = robot.nowNs;
                 }
@@ -103,6 +105,10 @@ public class ShotController {
     }
 
     private void runShooter() {
+        // v2 hood: follow the table (ShotSolver) in both aim modes. Off: never moved.
+        if (robot.hood.inUse()) {
+            robot.hood.setPosition(shotSolver.hoodAngle);
+        }
         if (automaticShot) {
             shooter.shootRpmOverride = shotSolver.shooterTargetRPM + shooterRpmOffset;
         }

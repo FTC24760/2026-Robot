@@ -34,6 +34,8 @@ public class ShotSolver {
     // False keeps the turret straight ahead (aim with the robot's heading) and only sets
     // wheel speed and hood from the distance. Auto sets it from LOCK_TURRET_FORWARD.
     public boolean aimTurret = true;
+    // Calibration only (Test: Shot Calibration): when not NaN, used instead of the table.
+    public double hoodOverride = Double.NaN;
     // Robot centre to target, inches.
     public double targetDistanceIn = Double.NaN;
     Follower follower;
@@ -72,6 +74,9 @@ public class ShotSolver {
             shooterTargetRPM = shot.rpm;
             hoodAngle = shot.hoodPosition;
             shotAchievable = shot.inRange;
+        }
+        if (!Double.isNaN(hoodOverride)) {
+            hoodAngle = hoodOverride;
         }
     }
 

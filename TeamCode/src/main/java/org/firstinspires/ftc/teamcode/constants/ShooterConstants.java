@@ -14,6 +14,11 @@ public class ShooterConstants {
     // The hub reports speed in steps of 20 ticks/s = 42.86 RPM (..., 1500, 1543, 1586, ...).
     // Keep this on a step so the controller reads zero error when it is on target.
     public static double MANUAL_RPM = 3350;
+    // Fire gate (enhancement, off for the current robot as on main): when on, the shot
+    // sequence opens the blocker only once the wheel is within READY_TOLERANCE_RPM of its
+    // target. Off: Shooter.isAtTargetRpm() is always true, as before. PLACEHOLDER tolerance.
+    public static boolean WAIT_FOR_SPEED = false;
+    public static double READY_TOLERANCE_RPM = 50;
 
     // Software velocity controller gains, in motor power per encoder tick/second
     // (not the hub PIDF units). Tuning order: kF, kS, kP, kD, kI, kA.

@@ -78,6 +78,21 @@ The simplest safe option: we do not know the partner's auto, so we never drive i
 
 Tip 2 (Zone B, 8 balls) is the partner's: from B, its pre-loads and the back FLOWER. With a weak partner that may not come, and the robot at A then holds its GARDEN load until the park; balls stay on board for TeleOp. Two strong robots can make three tips (A: 3 + later 8, B: 8), if the time allows.
 
+## v2 robot features (branch `bot-v2`)
+
+`bot-v2` runs the current robot unchanged with every v2 feature off; turn them on one at a time as the hardware arrives. All flags are `@Configurable` (Panels).
+
+| Feature | Flag (default) | What it does when on |
+|---|---|---|
+| Hood | `HoodConstants.HOOD_ENABLED` (false) | The hood follows the shot table (`ShotSolver.hoodAngle`) in TeleOp and Auto, and a shot waits until the commanded position has been steady for `HOOD_SETTLE_S`. Servo name `HOOD_SERVO_NAME` and the range `HOOD_DOWN_POSITION` / `HOOD_UP_POSITION` are placeholders: set them before turning it on. |
+| Fire gate (wheel speed) | `ShooterConstants.WAIT_FOR_SPEED` (false) | The blocker opens only once the wheel is within `READY_TOLERANCE_RPM` of its target. Off: `Shooter.isAtTargetRpm()` is always true, as on `main`. |
+| GARDEN in auto | `AutoConstants.GARDEN_ENABLED` (false) | The GARDEN is a cycle source (needs the v2 intake; not guaranteed). Off: skipped; SOLO PARTNER_PILE is not offered. |
+| Shoot anywhere in the zone | `AutoConstants.FIXED_SHOT_SPOTS` (true) | Set false: shoot from where the robot is if it is in the zone, else from the nearest zone point. The zone grows with the calibrated shot table rows (and the hood); measure `ZONE_MAX_OFF_AXIS_DEG` too. |
+
+Not yet in code: free heading at zone points for routes without a camera check (useful with the 360 deg turret), shoot on the move.
+
+Calibration: `Test: Shot Calibration` (Test group) runs the normal TeleOp plus operator d-pad (RPM trim), bumpers (hood, moved only with `HOOD_ENABLED`), A (record a row with distance, RPM, hood and off-axis angle; also in the robot log as "SHOT ROW") and X (back to the table). Distance is from odometry, so start at a start preset or reset the pose at a reset spot. Record rows at the nearest and farthest distances you want: they set the zone.
+
 ## Field and frame
 
 - Frame = repo frame: origin at the lower-left corner, inches, +X toward blue, +Y away from the audience, heading 0 = +X, CCW positive. Bottom edge = audience wall (confirmed by the team). Red alliance area is on the left.

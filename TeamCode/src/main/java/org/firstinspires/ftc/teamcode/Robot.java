@@ -68,13 +68,15 @@ public class Robot {
     public FlowerArm flowerArm;
     public Turret turret;
     public Shooter shooter;
+    // v2 hood; does nothing unless HoodConstants.HOOD_ENABLED and the servo is configured.
+    public Hood hood;
     public Follower follower;
     List<Subsystem> subsystems;
 
     public ShotSolver shotSolver;
     public ShotController shotController;
 
-    Controls controls;
+    public Controls controls;
 
     // True while the driver holds the right stick up or down past BUTTERFLY_THRESHOLD:
     // the robot turns to face the left stick (up) or away from it (down) as it drives.
@@ -101,8 +103,9 @@ public class Robot {
         flowerArm = new FlowerArm(hardwareMap);
         turret = new Turret(hardwareMap);
         shooter = new Shooter(hardwareMap);
+        hood = new Hood(hardwareMap);
         subsystems = new ArrayList<>(Arrays.asList(drivetrain,
-                intake, flowerArm, turret, shooter));
+                intake, flowerArm, turret, shooter, hood));
 
         shotSolver = new ShotSolver(this);
         shotController = new ShotController(this);
