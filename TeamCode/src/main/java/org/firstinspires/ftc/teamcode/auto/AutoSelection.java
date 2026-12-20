@@ -86,6 +86,15 @@ public final class AutoSelection {
         return partnerIdleRoute() || pair() || AutoConstants.CAMERA_CHECK_ALL_ROUTES;
     }
 
+    /**
+     * Routes that use the GARDEN even while GARDEN_ENABLED is off (meant for the v2 robot):
+     * the partner-idle SOLO routes, and PAIR, where the robot at A owns tips 1 and 3 and
+     * needs the GARDEN's 4 POLLEN plus the wall FLOWER's for tip 3.
+     */
+    public static boolean gardenForced() {
+        return partnerIdleRoute() || pair();
+    }
+
     /** The fixed source list of a partner-idle route, or null. */
     public static AutoConstants.CycleSource[] idleRouteSources() {
         SoloRoute r = route();

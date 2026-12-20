@@ -211,6 +211,11 @@ public class AutoConstants {
     // FLOWER. The 20 POLLEN are 4 pre-loaded on each robot and one cycle (4) at each source.
     public static boolean SOLO_NEAREST_SOURCE = true;
     public static CycleSource[] SOLO_SOURCES = {CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.BACK_FLOWER};
+    // PAIR from A is the stronger robot and owns tips 1 and 3 (both Zone A): its pre-loads,
+    // then the GARDEN and the wall FLOWER (8 for tip 3). It uses the GARDEN even while
+    // GARDEN_ENABLED is off (AutoSelection.gardenForced). PAIR never crosses into the
+    // partner's zone, so tip 2 (Zone B, 8) is the partner's: from B, its pre-loads and the
+    // back FLOWER.
     public static CycleSource[] PAIR_A_SOURCES = {CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.NONE};
     public static CycleSource[] PAIR_B_SOURCES = {CycleSource.BACK_FLOWER, CycleSource.NONE, CycleSource.NONE};
 

@@ -71,12 +71,12 @@ Cycles that do not fit in the time left are skipped (a cheaper later one may sti
 The simplest safe option: we do not know the partner's auto, so we never drive into its zone. We shoot only our own CELL (start A: Zone A, start B: Zone B), collect only our side's sources, and hold fire while our CELL is facing down. The start is picked by hand: the stronger robot of the pair takes start A (it shoots first), the weaker takes start B. Every match starts with the RIGHT CELL up (manual 10.3.1), which is Zone A's: start A shoots at once, start B waits for the tip.
 
 - **The partner's pre-loads are assumed reliable** (decided 2026-12-20): they always tip the HIVE, so the camera is not needed for that first tip. Every later wait for our CELL uses the camera.
-- **From A:** pre-loads in Zone A (tip 1, assumed); then our CELL is down. Collect (GARDEN if enabled, wall FLOWER), drive to Zone A and hold fire there until the camera shows our CELL up (camera check: steady for `CAMERA_CHECK_STEADY_S`, at least `CAMERA_CHECK_SETTLE_S` after our last burst); then shoot; park.
+- **From A (the stronger robot; owns tips 1 and 3, both in Zone A):** pre-loads in Zone A (tip 1, assumed); then our CELL is down. Collect at the GARDEN (used even with `GARDEN_ENABLED` off), drive to Zone A and hold fire there until the camera shows our CELL up (the partner's tip 2) (camera check: steady for `CAMERA_CHECK_STEADY_S`, at least `CAMERA_CHECK_SETTLE_S` after our last burst); then shoot (4 of 8); wall FLOWER, shoot in Zone A (8: tip 3); park.
 - **From B:** wait `PAIR_PARTNER_PRELOAD_S` (5 s, placeholder: the partner's spin-up, burst and tip) from the start, then take it that the partner's pre-loads tipped the HIVE and shoot ours into Zone B, without the camera. Back FLOWER, shoot in Zone B (8: the next tip is assumed); park. Any shot while our CELL is believed down waits for the camera as from A.
 - **If our CELL never comes up:** the reserve window parks us with the balls on board for TeleOp.
 - As a backstop, no shooting point is within `PARTNER_CLEAR_IN` of the other preset.
 
-Cost: with a weak partner, tip 2 depends on the partner putting 8 balls into Zone B, so from A we usually get one tip and hold the GARDEN load. Two strong robots can make three tips (A: 3 + later 8, B: 8), if the time allows.
+Tip 2 (Zone B, 8 balls) is the partner's: from B, its pre-loads and the back FLOWER. With a weak partner that may not come, and the robot at A then holds its GARDEN load until the park; balls stay on board for TeleOp. Two strong robots can make three tips (A: 3 + later 8, B: 8), if the time allows.
 
 ## Field and frame
 

@@ -123,7 +123,8 @@ public final class FullAuto {
         }
         int n = 0;
         for (CycleSource source : list) {
-            if (source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED) {
+            if (source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED
+                    && !AutoSelection.gardenForced()) {
                 continue;
             }
             if (n++ == index) {
@@ -142,6 +143,7 @@ public final class FullAuto {
     private static CycleSource chooseSource(AutoContext c, int index) {
         CycleSource[] candidates;
         boolean pile = AutoSelection.partnerIdleRoute();
+        boolean garden = AutoConstants.GARDEN_ENABLED || AutoSelection.gardenForced();
         if (!pile && !AutoSelection.pair() && AutoConstants.SOLO_NEAREST_SOURCE) {
             candidates = new CycleSource[] {
                     CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.BACK_FLOWER};
@@ -155,7 +157,7 @@ public final class FullAuto {
         double bestS = Double.MAX_VALUE;
         for (CycleSource source : candidates) {
             if (source == CycleSource.NONE || c.sourceUsed[source.ordinal()]
-                    || (!pile && source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED)) {
+                    || (source == CycleSource.GARDEN && !garden)) {
                 continue;
             }
             double[] at = TripTimes.sourceXY(source);

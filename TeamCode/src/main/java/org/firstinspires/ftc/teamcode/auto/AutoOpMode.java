@@ -153,7 +153,7 @@ public abstract class AutoOpMode extends OpMode {
         telemetry.addData("Slot", "%s   (A)", AutoSelection.slot);
         if (AutoSelection.pair()) {
             telemetry.addLine(AutoSelection.preset == StartPreset.A
-                    ? "PAIR from A: Zone A only; holds fire while our CELL is down (camera shows when it is up)"
+                    ? "PAIR from A (stronger robot, tips 1 and 3): Zone A only; GARDEN, wall FLOWER; holds fire while our CELL is down"
                     : String.format("PAIR from B: Zone B only; pre-loads after %.1f s (partner's pre-loads assumed to tip)",
                             AutoConstants.PAIR_PARTNER_PRELOAD_S));
         }
@@ -175,6 +175,8 @@ public abstract class AutoOpMode extends OpMode {
             if (AutoSelection.partnerIdleRoute() && !ctx.cameraCheck && !ctx.hasCamera) {
                 telemetry.addLine("!! No camera: tip 2 is only assumed, a miss is not caught");
             }
+        } else if (AutoSelection.preset == StartPreset.A && !AutoConstants.GARDEN_ENABLED) {
+            telemetry.addLine("   PAIR from A uses the GARDEN although GARDEN_ENABLED is off");
         }
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());
