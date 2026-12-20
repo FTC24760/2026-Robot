@@ -29,8 +29,8 @@ import java.util.List;
 
 /**
  * Start at the chosen preset, shoot the pre-loads from the start (PAIR at B: once the camera
- * sees our CELL up), run up to three collection cycles
- * (each one FLOWER or the GARDEN, then back to shoot), then park (the reserve window banks the park).
+ * sees our CELL up), run up to MAX_CYCLES collection cycles (each one FLOWER, the GARDEN or
+ * the partner's POLLEN, then back to shoot), then park (the reserve window banks the park).
  *
  * This file is only the order of steps. Every robot pose and option is in AutoConstants
  * and is read when each step starts, so Panels changes apply without re-initialising.
@@ -51,7 +51,7 @@ public final class FullAuto {
         // until its camera sees our CELL up (the partner's pre-loads tipped the HIVE).
         steps.add(zoneShot());
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < AutoConstants.MAX_CYCLES; i++) {
             int number = i + 1;
             int index = i;
             steps.add(when("cycle " + number,
@@ -99,6 +99,11 @@ public final class FullAuto {
     // the slot is picked in the init menu after the routine is built. While the GARDEN is
     // off it is left out of the list, so the later sources move up a place.
     private static CycleSource sourceFor(int index) {
+        if (AutoSelection.pileRoute()) {
+            // Fixed order, GARDEN included even while GARDEN_ENABLED is off.
+            return index < AutoConstants.PILE_SOURCES.length
+                    ? AutoConstants.PILE_SOURCES[index] : CycleSource.NONE;
+        }
         CycleSource[] list;
         if (!AutoSelection.pair()) {
             list = AutoConstants.SOLO_SOURCES;
@@ -127,7 +132,8 @@ public final class FullAuto {
      */
     private static CycleSource chooseSource(AutoContext c, int index) {
         CycleSource[] candidates;
-        if (!AutoSelection.pair() && AutoConstants.SOLO_NEAREST_SOURCE) {
+        boolean pile = AutoSelection.pileRoute();
+        if (!pile && !AutoSelection.pair() && AutoConstants.SOLO_NEAREST_SOURCE) {
             candidates = new CycleSource[] {
                     CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.BACK_FLOWER};
         } else {
@@ -140,7 +146,7 @@ public final class FullAuto {
         double bestS = Double.MAX_VALUE;
         for (CycleSource source : candidates) {
             if (source == CycleSource.NONE || c.sourceUsed[source.ordinal()]
-                    || (source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED)) {
+                    || (!pile && source == CycleSource.GARDEN && !AutoConstants.GARDEN_ENABLED)) {
                 continue;
             }
             double[] at = TripTimes.sourceXY(source);
@@ -164,7 +170,9 @@ public final class FullAuto {
                 collect(CycleSource.GARDEN),
                 when("source wall flower", c -> c.chosenSource == CycleSource.WALL_FLOWER,
                         collect(CycleSource.WALL_FLOWER),
-                        collect(CycleSource.BACK_FLOWER)));
+                        when("source partner pile", c -> c.chosenSource == CycleSource.PARTNER_PILE,
+                                collect(CycleSource.PARTNER_PILE),
+                                collect(CycleSource.BACK_FLOWER))));
     }
 
     private static AutoStep driveToPark() {
@@ -180,6 +188,19 @@ public final class FullAuto {
             case WALL_FLOWER:
                 return collectFromFlower("wall FLOWER", c -> c.pose(AutoConstants.WALL_FLOWER_X,
                         AutoConstants.WALL_FLOWER_Y, AutoConstants.WALL_FLOWER_H));
+            case PARTNER_PILE:
+                return sequence("partner POLLEN",
+                        intake(Intake.State.INTAKE),
+                        driveTo("line up at partner POLLEN", c -> {
+                            double[] l = TripTimes.pileLeadIn();
+                            return c.pose(l[0], l[1], AutoConstants.PILE_H);
+                        }),
+                        driveTo("over partner POLLEN", c -> c.pose(AutoConstants.PILE_X,
+                                AutoConstants.PILE_Y, AutoConstants.PILE_H)),
+                        // Away from the wall before the drive to the shot, so it does not
+                        // brush the partner's robot.
+                        driveTo("clear of partner", c -> c.pose(AutoConstants.PILE_EXIT_X,
+                                AutoConstants.PILE_EXIT_Y, AutoConstants.PILE_H)));
             case NONE:
                 return instant("no source", c -> { });
             case GARDEN:

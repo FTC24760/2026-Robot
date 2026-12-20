@@ -36,6 +36,17 @@ public final class AutoSelection {
     public static StartPreset preset = StartPreset.A;
     public static Slot slot = Slot.SOLO;
     public static int cycles = AutoConstants.DEFAULT_CYCLES;
+    /**
+     * SOLO only, and only if the partner agreed: the partner parks and leaves its 4 pre-load
+     * POLLEN for us (AutoConstants.PILE_*). Runs the partner-pile route.
+     */
+    public static boolean partnerPile = false;
+
+    /** True when the partner-pile route runs (SOLO with partnerPile). */
+    public static boolean pileRoute() {
+        return slot == Slot.SOLO && partnerPile;
+    }
+
     /** Park at PARK_Y_ALT instead of PARK_Y. */
     public static boolean parkAlt = false;
 

@@ -445,12 +445,55 @@ public final class Steps {
         private AutoStep drive;
         private boolean driving;
         private int redirects;
+        // Camera check (AutoConstants.CAMERA_CHECK): done once per approach.
+        private boolean checked;
+        private double checkStartS;
 
         @Override
         public void start(AutoContext ctx) {
             ctx0 = ctx;
             redirects = 0;
+            checked = false;
+            checkStartS = -1;
             plan(ctx);
+        }
+
+        /**
+         * The camera check before a shot that follows an ASSUMED tip. Returns true while it
+         * is still waiting. Undoes the tip if, once the HIVE has settled, the camera steadily
+         * shows the CELL we took to be down still up; confirms it if it shows the new one.
+         */
+        private boolean checking(AutoContext ctx) {
+            if (checked || !ctx.cameraCheck || !ctx.tipAssumed
+                    || !(AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)) {
+                return false;
+            }
+            double now = ctx.now();
+            if (checkStartS < 0) {
+                checkStartS = now;
+            }
+            double settledS = ctx.lastBurstEndS() + AutoConstants.CAMERA_CHECK_SETTLE_S;
+            CellSide seen = ctx.cameraUpSide;
+            boolean steady = seen != null && now >= settledS
+                    && now - Math.max(ctx.cameraUpSinceS, settledS)
+                    >= AutoConstants.CAMERA_CHECK_STEADY_S;
+            if (steady && seen != ctx.upSide) {
+                // Still up: the tip did not happen. Shoot that CELL again (redirect below).
+                ctx.undoAssumedTip();
+                checked = true;
+                return false;
+            }
+            if (steady) {
+                ctx.tipAssumed = false;
+                checked = true;
+                return false;
+            }
+            if (now >= Math.max(checkStartS, settledS) + AutoConstants.CAMERA_CHECK_WAIT_S) {
+                // No clear read: keep the assumption.
+                checked = true;
+                return false;
+            }
+            return true;
         }
 
         private void plan(AutoContext ctx) {
@@ -479,6 +522,9 @@ public final class Steps {
                 drive.end(ctx);
                 driving = false;
             }
+            if (checking(ctx)) {
+                return false;
+            }
             if (ctx.shotSide() != ctx.plannedSide && redirects < AutoConstants.MAX_REDIRECTS) {
                 redirects++;
                 plan(ctx);
@@ -501,6 +547,9 @@ public final class Steps {
         @Override
         public String name() {
             return driving ? drive.name()
+                    : ctx0 != null && !checked && ctx0.cameraCheck && ctx0.tipAssumed
+                    && (AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)
+                    ? "camera check: did it tip?"
                     : ctx0 != null && ctx0.waitsForCell() ? "wait for our CELL to tip up"
                     : "in zone";
         }

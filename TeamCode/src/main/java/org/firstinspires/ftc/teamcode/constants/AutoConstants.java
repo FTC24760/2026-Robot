@@ -27,6 +27,22 @@ public class AutoConstants {
     // RIGHT CELL and send it on the wrong drive. Without it the auto assumes each tip from
     // the ball count (ASSUME_FIRST_TIP, PREDICT_TIP_WHEN_BLIND).
     public static boolean USE_CAMERA = false;
+    // Camera as a CHECK only (the partner-pile route, see PILE_*): the camera never changes
+    // the up CELL while the robot drives or shoots. It is consulted once, when the robot
+    // arrives to shoot after a tip it only ASSUMED from the ball count (never the first tip,
+    // which always happens): if the camera has shown the CELL we took to be down still up,
+    // steadily for CAMERA_CHECK_STEADY_S, at least CAMERA_CHECK_SETTLE_S after the burst
+    // (the HIVE has stopped moving), the assumed tip is undone and the robot drives to the
+    // other CELL to shoot there. It waits at most CAMERA_CHECK_WAIT_S for a read; with none,
+    // the assumption stands. Independent of USE_CAMERA (which lets the camera rule all auto).
+    // CALIBRATE the three times on the robot.
+    public static boolean CAMERA_CHECK = true;
+    // The check runs on the partner-pile route only, unless this is on (then every SOLO and
+    // PAIR route too; the tuned Ottawa routes ran without it).
+    public static boolean CAMERA_CHECK_ALL_ROUTES = false;
+    public static double CAMERA_CHECK_SETTLE_S = 1.5;
+    public static double CAMERA_CHECK_STEADY_S = 0.3;
+    public static double CAMERA_CHECK_WAIT_S = 0.6;
 
     // ---- Which CELL of our HIVE is up at the start, as seen by our drivers. ----
     // By the manual (10.3.1 and Figure 10-2, TU08) every match starts with each
@@ -178,6 +194,8 @@ public class AutoConstants {
         WALL_FLOWER,
         GARDEN,
         BACK_FLOWER,
+        /** The 4 POLLEN a partner who agreed to it leaves by its parked robot (PILE_*). */
+        PARTNER_PILE,
         /** No cycle: the slot has no more POLLEN to take. */
         NONE
     }
@@ -194,7 +212,29 @@ public class AutoConstants {
 
     // How many the auto runs; the driver can change it during init with the d-pad.
     public static int DEFAULT_CYCLES = 3;
-    public static int MAX_CYCLES = 3;
+    public static int MAX_CYCLES = 4;
+
+    // ---- Partner-pile route (SOLO, init menu X, only if the partner agreed). ----
+    // The partner does not shoot in AUTO: it parks to the side and leaves its 4 pre-load POLLEN
+    // by its robot. As team 18270's partner does: the partner parks against our alliance wall
+    // (x 0) just beyond the wall FLOWER (about y 55..75), with its POLLEN on the far side of
+    // it (larger y). We then have all 20 POLLEN for three tips
+    // (3 + 8 + 8), like team 18270: pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot the
+    // LEFT CELL; back FLOWER, shoot LEFT (8: tip 2 assumed); partner pile, back to the RIGHT
+    // CELL, where the camera check (CAMERA_CHECK) confirms tip 2 or sends us back to LEFT;
+    // wall FLOWER, shoot; park. Cycles that do not fit in the time left are dropped, never
+    // the park. The GARDEN is used here even with GARDEN_ENABLED off.
+    public static CycleSource[] PILE_SOURCES = {CycleSource.GARDEN, CycleSource.BACK_FLOWER,
+            CycleSource.PARTNER_PILE, CycleSource.WALL_FLOWER};
+    // Where the robot stops after driving over the partner's 4 POLLEN with the intake
+    // running, red frame, and the heading it drives in (270 = toward the audience, so it
+    // comes from the far side and stops short of the partner's robot). It lines up
+    // PILE_LEAD_IN_IN behind this pose first, then drives straight through, then leaves via
+    // PILE_EXIT (away from the wall, clear of the partner) before driving to shoot.
+    // PLACEHOLDERS (CALIBRATE): agree the spot with the partner and measure it.
+    public static double PILE_X = 10, PILE_Y = 88, PILE_H = 270;
+    public static double PILE_LEAD_IN_IN = 14;
+    public static double PILE_EXIT_X = 40, PILE_EXIT_Y = 88;
 
     // A cycle (drive out, collect, drive back, burst) only starts if it fits in the time left
     // together with the park trip: trip times + BURST_S + park trip + CYCLE_MARGIN_S. The 30 s

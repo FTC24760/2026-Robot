@@ -105,7 +105,43 @@ public class AutoContext {
             upSide = side;
             tips++;
             ballsSinceTip = 0;
+            tipAssumed = false;
         }
+    }
+
+    // ---- Camera check (AutoConstants.CAMERA_CHECK) ----
+    /** True while the last tip was only assumed from the ball count, not seen or checked. */
+    public boolean tipAssumed;
+    // Balls in the CELL before the assumed tip, to put back if the check undoes it.
+    private int ballsBeforeAssumedTip;
+    /** The CELL the camera shows up right now (check mode), null = none; and since when. */
+    public CellSide cameraUpSide;
+    public double cameraUpSinceS;
+    /** True if AutoOpMode reads the Limelight for the camera check. */
+    public boolean cameraCheck;
+
+    /** Take it that the up CELL tipped, without having seen it (ball count). */
+    private void assumeTip() {
+        int before = ballsSinceTip;
+        setUpSide(upSide.other());
+        tipAssumed = true;
+        ballsBeforeAssumedTip = before;
+    }
+
+    /**
+     * The camera check: the camera has shown the CELL we took to be down still up. Undo the
+     * assumed tip (the balls missed or the HIVE did not tip), so the next shot goes there.
+     */
+    public void undoAssumedTip() {
+        upSide = upSide.other();
+        tips--;
+        ballsSinceTip = Math.min(ballsBeforeAssumedTip, ballsToTip() - 1);
+        tipAssumed = false;
+    }
+
+    /** When the last burst ended (ctx.now()), 0 = none yet. */
+    public double lastBurstEndS() {
+        return burstEndS;
     }
 
     /** Balls needed in the up CELL for the next tip: 3 for the first, then 8. */
@@ -145,7 +181,7 @@ public class AutoContext {
                 ballsSinceTip = ballsToTip() - 1;
             }
         } else if (AutoConstants.PREDICT_TIP_WHEN_BLIND && ballsSinceTip >= ballsToTip()) {
-            setUpSide(upSide.other());
+            assumeTip();
         }
     }
 
@@ -157,6 +193,8 @@ public class AutoContext {
         ballsSinceTip = 0;
         burstEndS = 0;
         cameraIgnoredUntilS = -1;
+        tipAssumed = false;
+        cameraUpSide = null;
         cycleIndex = 0;
         java.util.Arrays.fill(sourceUsed, false);
         chosenSource = null;
@@ -230,6 +268,8 @@ public class AutoContext {
         pose(AutoConstants.PARK_X, AutoConstants.PARK_Y_ALT, 0);
         pose(AutoConstants.SHOT_RIGHT_X, AutoConstants.SHOT_RIGHT_Y, 0);
         pose(AutoConstants.SHOT_LEFT_X, AutoConstants.SHOT_LEFT_Y, 0);
+        pose(AutoConstants.PILE_X, AutoConstants.PILE_Y, 0);
+        pose(AutoConstants.PILE_EXIT_X, AutoConstants.PILE_EXIT_Y, 0);
     }
 
     /**

@@ -32,10 +32,20 @@ public final class TripTimes {
                 return new double[] {AutoConstants.WALL_FLOWER_X, AutoConstants.WALL_FLOWER_Y};
             case BACK_FLOWER:
                 return new double[] {AutoConstants.BACK_FLOWER_X, AutoConstants.BACK_FLOWER_Y};
+            case PARTNER_PILE:
+                return new double[] {AutoConstants.PILE_X, AutoConstants.PILE_Y};
             case GARDEN:
             default:
                 return new double[] {AutoConstants.GARDEN_X, AutoConstants.GARDEN_Y};
         }
+    }
+
+    /** The line-up point PILE_LEAD_IN_IN behind the pile, along PILE_H, red frame. */
+    public static double[] pileLeadIn() {
+        double h = Math.toRadians(AutoConstants.PILE_H);
+        return new double[] {
+                AutoConstants.PILE_X - Math.cos(h) * AutoConstants.PILE_LEAD_IN_IN,
+                AutoConstants.PILE_Y - Math.sin(h) * AutoConstants.PILE_LEAD_IN_IN};
     }
 
     /**
@@ -44,6 +54,14 @@ public final class TripTimes {
      */
     public static double cycleS(CycleSource source, double[] from, double[] next) {
         double[] at = sourceXY(source);
+        if (source == CycleSource.PARTNER_PILE) {
+            // Line up behind the pile, then drive straight over it.
+            double[] l = pileLeadIn();
+            double ex = AutoConstants.PILE_EXIT_X;
+            double ey = AutoConstants.PILE_EXIT_Y;
+            return driveS(from[0], from[1], l[0], l[1]) + driveS(l[0], l[1], at[0], at[1])
+                    + driveS(at[0], at[1], ex, ey) + driveS(ex, ey, next[0], next[1]);
+        }
         if (source == CycleSource.GARDEN) {
             // Line up against the wall first, then along it.
             double lx = AutoConstants.GARDEN_LEAD_IN_X;

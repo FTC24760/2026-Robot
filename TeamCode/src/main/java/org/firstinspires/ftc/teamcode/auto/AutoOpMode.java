@@ -61,6 +61,7 @@ public abstract class AutoOpMode extends OpMode {
     private final EdgeDetector previousPreset = new EdgeDetector();
     private final EdgeDetector nextSlot = new EdgeDetector();
     private final EdgeDetector togglePark = new EdgeDetector();
+    private final EdgeDetector togglePile = new EdgeDetector();
 
     protected AutoOpMode(Alliance alliance) {
         this.alliance = alliance;
@@ -73,7 +74,7 @@ public abstract class AutoOpMode extends OpMode {
     public void init() {
         robot = new Robot(this);
         robot.alliance = alliance;
-        if (AutoConstants.USE_CAMERA) {
+        if (AutoConstants.USE_CAMERA || AutoConstants.CAMERA_CHECK) {
             try {
                 vision = new Vision(hardwareMap, alliance);
             } catch (IllegalArgumentException notConfigured) {
@@ -82,7 +83,10 @@ public abstract class AutoOpMode extends OpMode {
         }
 
         ctx = new AutoContext(robot, alliance, defaultSide());
-        ctx.hasCamera = vision != null;
+        // USE_CAMERA: the camera rules the up CELL all auto. CAMERA_CHECK alone: it is only
+        // looked at for the check before a shot (AutoContext.tipAssumed, Steps.toZone).
+        ctx.hasCamera = vision != null && AutoConstants.USE_CAMERA;
+        ctx.cameraCheck = vision != null && !AutoConstants.USE_CAMERA && AutoConstants.CAMERA_CHECK;
         routine = buildRoutine(ctx);
         robot.drivetrain.setPose(routine.startPose(ctx));
         ctx.checkRouteConstants();
@@ -124,6 +128,14 @@ public abstract class AutoOpMode extends OpMode {
         if (togglePark.rose(gamepad1.b)) {
             AutoSelection.parkAlt = !AutoSelection.parkAlt;
         }
+        if (togglePile.rose(gamepad1.x) && !AutoSelection.pair()) {
+            AutoSelection.partnerPile = !AutoSelection.partnerPile;
+            if (AutoSelection.partnerPile) {
+                // The route has four cycles (GARDEN, back FLOWER, partner POLLEN, wall FLOWER).
+                ctx.cycles = AutoConstants.MAX_CYCLES;
+                AutoSelection.cycles = ctx.cycles;
+            }
+        }
 
         // Only read the camera here: nothing may move until the match starts.
         if (vision != null) {
@@ -148,6 +160,15 @@ public abstract class AutoOpMode extends OpMode {
         telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)%s", ctx.cycles,
                 AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
         telemetry.addData("Park", "y %.0f   (B)", AutoSelection.parkY());
+        if (!AutoSelection.pair()) {
+            telemetry.addData("Partner leaves POLLEN", "%s   (X, only if the partner agreed)%s",
+                    AutoSelection.partnerPile ? "YES" : "no",
+                    AutoSelection.partnerPile ? String.format(
+                            "   pile x %.0f y %.0f", AutoConstants.PILE_X, AutoConstants.PILE_Y) : "");
+            if (AutoSelection.partnerPile && !ctx.cameraCheck && !ctx.hasCamera) {
+                telemetry.addLine("!! No camera: tip 2 is only assumed, a miss is not caught");
+            }
+        }
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());
         telemetry.addLine("Hands off the controller once the countdown starts (G401)");
@@ -178,9 +199,17 @@ public abstract class AutoOpMode extends OpMode {
     public void loop() {
         robot.beginLoop();
         robot.drivetrain.update();
-        if (vision != null) {
+        // The check-only camera is read only on the routes that use it, so the others run
+        // exactly as before (no Limelight polling in the loop).
+        boolean checkRoute = ctx.cameraCheck
+                && (AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES);
+        if (vision != null && (ctx.hasCamera || checkRoute)) {
             vision.update(robot.nowNs);
-            trackUpSide();
+            if (ctx.hasCamera) {
+                trackUpSide();
+            } else {
+                watchForCheck();
+            }
         }
 
         if (!routineStarted) {
@@ -254,12 +283,14 @@ public abstract class AutoOpMode extends OpMode {
         return AutoConstants.START_UP_SIDE;
     }
 
+    // The start side comes from the camera only when it rules the auto (USE_CAMERA); the
+    // check-only camera leaves it at the default, as without a camera.
     private CellSide startSide() {
-        return seenSide != null ? seenSide : defaultSide();
+        return ctx.hasCamera && seenSide != null ? seenSide : defaultSide();
     }
 
     private String sideSource() {
-        return seenSide != null ? "Limelight" : "default";
+        return ctx.hasCamera && seenSide != null ? "Limelight" : "default";
     }
 
     // Follow the HIVE during the auto, e.g. after we or a partner tip it.
@@ -281,6 +312,20 @@ public abstract class AutoOpMode extends OpMode {
         CellSide seen = seenUpSide(robot.nowNs);
         if (seen != null) {
             ctx.setUpSide(seen);
+        }
+    }
+
+    // Camera check mode: only note which CELL the camera shows up, and since when; the up
+    // CELL itself is left alone (Steps.toZone does the check before a shot).
+    private void watchForCheck() {
+        CellSide seen = seenUpSide(robot.nowNs);
+        Vision.Fix fix = vision.fix;
+        if (seen == null && fix != null && fix.sighting.cell.alliance == alliance && !fix.cellUp) {
+            seen = CellSide.of(alliance, fix.sighting.cell.side).other();
+        }
+        if (seen != ctx.cameraUpSide) {
+            ctx.cameraUpSide = seen;
+            ctx.cameraUpSinceS = ctx.now();
         }
     }
 
