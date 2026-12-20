@@ -49,7 +49,7 @@ Both partner routes use the camera check below and follow `GARDEN_ENABLED` (off 
 
 **PARTNER_STAYS** (16 POLLEN: up to two tips): pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER, drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT, 4 of 8; LEFT still up: drive back and shoot LEFT for tip 2); park.
 
-**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order; offered only while `GARDEN_ENABLED`):
+**PARTNER_PILE**. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order; offered only while `GARDEN_ENABLED`):
 
 | Step | Does | Up CELL / count |
 |---|---|---|

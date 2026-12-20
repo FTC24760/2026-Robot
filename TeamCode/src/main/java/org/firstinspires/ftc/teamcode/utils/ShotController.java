@@ -49,6 +49,11 @@ public class ShotController {
     // with the shooting help off; paused by the fire gate, or between pulses (PULSE_FEED).
     public boolean feedNow;
     private boolean fedThisShot;
+    // This burst so far: seconds of feeding and pulses started (tap to shoot ends it).
+    private double fedS;
+    private int pulses;
+    /** Tap to shoot: the burst has fed its TAP_FEED_S / TAP_PULSES; Robot then disarms it. */
+    public boolean burstDone;
     private boolean pulsing;
     private long pulseStartNs;
     private long pulseEndNs = Long.MIN_VALUE / 2;
@@ -76,6 +81,17 @@ public class ShotController {
         }
         runState();
         runFeed();
+        if (state == State.SHOOTING) {
+            if (feedNow) {
+                fedS += robot.loopSeconds;
+            }
+        } else {
+            fedS = 0;
+            pulses = 0;
+        }
+        burstDone = state == State.SHOOTING && (ShootGateConstants.PULSE_FEED
+                ? pulses >= ShootGateConstants.TAP_PULSES && !pulsing
+                : fedS >= ShootGateConstants.TAP_FEED_S);
     }
 
     // Whether to feed this loop while SHOOTING: the fire gate (TeleOp) may pause it, and
@@ -103,6 +119,7 @@ public class ShotController {
             if (!pulsing && rested && gateOk && wheelOk) {
                 pulsing = true;
                 pulseStartNs = now;
+                pulses++;
             }
             feedNow = pulsing;
         }

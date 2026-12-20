@@ -33,7 +33,9 @@ Current behavior of the TeleOp code (`TeleOp: Red` / `TeleOp: Blue`: `opmodes/te
 - **Hood:** with `HoodConstants.HOOD_ENABLED` off (the current robot), the hood is never moved. On (v2), it follows the shot table and the sequence also waits for it to settle (`HOOD_SETTLE_S`).
 - With the shooting help off (below, the default), nothing else gates a shot: the drivers decide when to shoot.
 
-## Shooting help (ShootGateConstants, all off by default)
+## Shooting help (ShootGateConstants, off by default except the camera veto)
+
+**Intended driving pattern (with the help on):** the driver drives to the UP side and intakes; the drive coach counts how many POLLEN the HIVE still needs and calls how many to pick up, so the robot never carries more than will be used; the robot decides when a shot can score and gets ready for it; the driver presses shoot (with `SHOOT_ON_TAP`, a single tap). The robot has no ball sensor: a burst empties whatever is on board.
 
 The target design: the driver drives to the up side and intakes; the robot decides when a shot can score and gets ready for it; the driver only holds shoot. Which CELL is up is the driver's job: the robot always aims at the CELL on its side of the HIVE, and the camera is only used to veto a shot it can see would go into a CELL facing down (`CAMERA_VETO`). Each part has its own flag, off by default, so TeleOp stays as it was at Ottawa until the drivers have practised with it. The zone in particular is only as big as the shot table's calibrated rows (one row today: a 12 in wide ring), so turn it on after calibration.
 
@@ -55,6 +57,7 @@ All of it is only as good as the odometry pose; the reset buttons fix drift.
   - `ZONE_GATES_SHOT` (on): holding shoot before ready waits; the shot goes the moment the robot is ready. Off: shoot fires anywhere, as before.
   - `PRESPIN_IN_ZONE` (on): the wheel spins only in the zone or while shooting, and not while reloading. Off: it runs all TeleOp, as before.
 - **`CAMERA_VETO` (on by default; acts only while `ZONE_ENABLED` or `FIRE_GATE` is on):** the camera never decides "ready", but if it sees the CELL we aim at facing down (or the other CELL up), the robot is on the down side: not ready, telemetry "camera sees our CELL down: drive to the other side", and with `FIRE_GATE` feeding pauses, which also stops a burst the moment the HIVE tips. With no camera view nothing changes. The camera is fixed to the chassis, so it only sees the HIVE when the robot faces it: it catches the mistake sometimes, not always. The veto holds `CAMERA_VETO_HOLD_S` (0.5 s) after the last such view; a clear view of our CELL up ends it. The Limelight is only read in TeleOp while the veto is active.
+- **`SHOOT_ON_TAP`:** a tap of the shoot trigger arms the shot; the robot fires the moment it is ready and finishes the burst by itself (`TAP_FEED_S` of feeding, 1 s placeholder, or `TAP_PULSES` pulses with `PULSE_FEED`). Another tap cancels; telemetry shows "Shot armed". Off: hold to shoot, release to stop, as before.
 - **`PULSE_FEED`:** one ball per transfer pulse (`PULSE_ON_MS`, rest `PULSE_OFF_MS`), the next only once the wheel is back at speed. Off: continuous feed, as before.
 
 AUTO is not affected by any of these.

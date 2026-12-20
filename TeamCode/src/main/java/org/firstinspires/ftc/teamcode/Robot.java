@@ -86,6 +86,9 @@ public class Robot {
     public Vision teleVision;
     private boolean teleVisionTried;
     private boolean wasReady;
+    // Tap to shoot: a tap arms the shot until the burst is done or another tap cancels it.
+    private boolean shotArmed;
+    private boolean shootWasDown;
     private boolean ledSet;
     private long lastRumbleNs = Long.MIN_VALUE / 2;
 
@@ -207,7 +210,20 @@ public class Robot {
         if (!shotController.automaticShot) {
             shotController.manualMoveTurret(controls.manualTurret());
         }
-        shotController.shootPressed = controls.shoot();
+        boolean shootDown = controls.shoot();
+        if (ShootGateConstants.SHOOT_ON_TAP) {
+            if (shootDown && !shootWasDown) {
+                shotArmed = !shotArmed;
+            }
+            if (shotController.burstDone) {
+                shotArmed = false;
+            }
+            shotController.shootPressed = shotArmed;
+        } else {
+            shotArmed = false;
+            shotController.shootPressed = shootDown;
+        }
+        shootWasDown = shootDown;
         shotController.shooterRpmOffset = controls.shooterRPMOffset;
         shotController.teleop = true;
         shotController.intaking = controls.intake();
@@ -226,7 +242,7 @@ public class Robot {
             }
         }
         // Pre-spin (zone + PRESPIN_IN_ZONE): the wheel only in the zone or while shooting.
-        shooter.state = shootGate.wantsWheel(controls.shoot()
+        shooter.state = shootGate.wantsWheel(shotController.shootPressed
                 || shotController.state != ShotController.State.IDLE)
                 ? Shooter.State.ENABLED : Shooter.State.DISABLED;
         shotController.update();
@@ -294,6 +310,9 @@ public class Robot {
     }
 
     public void updateTelemetry() {
+        if (ShootGateConstants.SHOOT_ON_TAP && shotArmed) {
+            telemetry.addLine("Shot armed: fires when ready (tap again to cancel)");
+        }
         shootGate.addTelemetry(telemetry);
         shotController.addTelemetry(telemetry);
         for (Subsystem subsystem : subsystems) {

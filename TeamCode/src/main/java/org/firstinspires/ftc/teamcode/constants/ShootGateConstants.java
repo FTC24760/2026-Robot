@@ -58,6 +58,16 @@ public class ShootGateConstants {
     public static boolean CAMERA_VETO = true;
     public static double CAMERA_VETO_HOLD_S = 0.5;
 
+    // ---- Tap to shoot. ----
+    // On: a tap of the shoot trigger arms the shot; the robot fires the moment it is ready
+    // (with ZONE_ENABLED / FIRE_GATE) and finishes the burst by itself: TAP_FEED_S of feeding,
+    // or TAP_PULSES pulses with PULSE_FEED. Another tap cancels. The pilot counts the POLLEN
+    // to pick up; the burst empties whatever is on board (no ball sensor). Off: hold to
+    // shoot, release to stop, as before. PLACEHOLDERS: set TAP_FEED_S to what empties 4 balls.
+    public static boolean SHOOT_ON_TAP = false;
+    public static double TAP_FEED_S = 1.0;
+    public static int TAP_PULSES = 4;
+
     // ---- Pulse feeding. ----
     // On: while shooting, the transfer pushes one ball per pulse (PULSE_ON_MS), rests at
     // least PULSE_OFF_MS, and starts the next pulse only once the wheel is back at speed,

@@ -239,10 +239,10 @@ public class AutoConstants {
             CycleSource.BACK_FLOWER};
     // PARTNER_PILE (only if the partner agreed):
     // The partner does not shoot in AUTO: it parks to the side and leaves its 4 pre-load POLLEN
-    // by its robot. As team 18270's partner does: the partner parks against our alliance wall
+    // by its robot: it parks against our alliance wall
     // (x 0) just beyond the wall FLOWER (about y 55..75), with its POLLEN on the far side of
     // it (larger y). We then have all 20 POLLEN for three tips
-    // (3 + 8 + 8), like team 18270: pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot the
+    // (3 + 8 + 8): pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot the
     // LEFT CELL; back FLOWER, shoot LEFT (8: tip 2 assumed); partner pile, back to the RIGHT
     // CELL, where the camera check (CAMERA_CHECK) confirms tip 2 or sends us back to LEFT;
     // wall FLOWER, shoot; park. Cycles that do not fit in the time left are dropped, never
