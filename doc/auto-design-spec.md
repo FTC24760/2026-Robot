@@ -42,14 +42,14 @@ X cycles through three SOLO routes, by what the partner agreed to do in AUTO (`A
 | Route | When | Sources |
 |---|---|---|
 | STANDARD | default; the section above | nearest unused source each cycle, GARDEN per `GARDEN_ENABLED` (off on the v1 robot) |
-| PARTNER_STAYS | partner keeps its pre-loads and does not shoot | GARDEN, back FLOWER, wall FLOWER (fixed) |
-| PARTNER_PILE | partner parks and leaves its 4 pre-loads for us | GARDEN, back FLOWER, partner POLLEN, wall FLOWER (fixed) |
+| PARTNER_STAYS | partner keeps its pre-loads and does not shoot | GARDEN (if enabled), back FLOWER, wall FLOWER (fixed) |
+| PARTNER_PILE | partner parks and leaves its 4 pre-loads for us | GARDEN (if enabled), back FLOWER, partner POLLEN, wall FLOWER (fixed) |
 
-Both partner routes use the GARDEN even with `GARDEN_ENABLED` off (they are meant for the v2 robot, whose GARDEN intake is reliable; the init screen notes it) and the camera check below. Picking one sets the cycles to the length of its list.
+Both partner routes use the camera check below. Like every route they follow `GARDEN_ENABLED` (off on the v1 robot, whose GARDEN intake is unreliable; the v2 fix is not guaranteed): while it is off the GARDEN is skipped and the next source in the list takes its place, so the routes reach one fewer tip. Picking one sets the cycles to the length of its list.
 
 **PARTNER_STAYS** (16 POLLEN: up to two tips): pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER, drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT, 4 of 8; LEFT still up: drive back and shoot LEFT for tip 2); park.
 
-**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order, GARDEN used even with `GARDEN_ENABLED` off):
+**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order; GARDEN only while `GARDEN_ENABLED`):
 
 | Step | Does | Up CELL / count |
 |---|---|---|
@@ -71,7 +71,7 @@ Cycles that do not fit in the time left are skipped (a cheaper later one may sti
 The simplest safe option: we do not know the partner's auto, so we never drive into its zone. We shoot only our own CELL (start A: Zone A, start B: Zone B), collect only our side's sources, and hold fire while our CELL is facing down. The start is picked by hand: the stronger robot of the pair takes start A (it shoots first), the weaker takes start B. Every match starts with the RIGHT CELL up (manual 10.3.1), which is Zone A's: start A shoots at once, start B waits for the tip.
 
 - **The partner's pre-loads are assumed reliable** (decided 2026-12-20): they always tip the HIVE, so the camera is not needed for that first tip. Every later wait for our CELL uses the camera.
-- **From A (the stronger robot; owns tips 1 and 3, both in Zone A):** pre-loads in Zone A (tip 1, assumed); then our CELL is down. Collect at the GARDEN (used even with `GARDEN_ENABLED` off), drive to Zone A and hold fire there until the camera shows our CELL up (the partner's tip 2) (camera check: steady for `CAMERA_CHECK_STEADY_S`, at least `CAMERA_CHECK_SETTLE_S` after our last burst); then shoot (4 of 8); wall FLOWER, shoot in Zone A (8: tip 3); park.
+- **From A (the stronger robot; owns tips 1 and 3, both in Zone A):** pre-loads in Zone A (tip 1, assumed); then our CELL is down. Collect at the GARDEN (if `GARDEN_ENABLED`; otherwise the wall FLOWER now and no tip 3), drive to Zone A and hold fire there until the camera shows our CELL up (the partner's tip 2) (camera check: steady for `CAMERA_CHECK_STEADY_S`, at least `CAMERA_CHECK_SETTLE_S` after our last burst); then shoot (4 of 8); wall FLOWER, shoot in Zone A (8: tip 3); park.
 - **From B:** wait `PAIR_PARTNER_PRELOAD_S` (5 s, placeholder: the partner's spin-up, burst and tip) from the start, then take it that the partner's pre-loads tipped the HIVE and shoot ours into Zone B, without the camera. Back FLOWER, shoot in Zone B (8: the next tip is assumed); park. Any shot while our CELL is believed down waits for the camera as from A.
 - **If our CELL never comes up:** the reserve window parks us with the balls on board for TeleOp.
 - As a backstop, no shooting point is within `PARTNER_CLEAR_IN` of the other preset.

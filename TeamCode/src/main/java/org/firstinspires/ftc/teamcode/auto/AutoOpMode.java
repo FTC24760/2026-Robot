@@ -169,14 +169,9 @@ public abstract class AutoOpMode extends OpMode {
                             : r == AutoSelection.SoloRoute.PARTNER_STAYS
                             ? "partner keeps its pre-loads: GARDEN, back FLOWER, wall FLOWER"
                             : "nearest source each cycle");
-            if (AutoSelection.partnerIdleRoute() && !AutoConstants.GARDEN_ENABLED) {
-                telemetry.addLine("   uses the GARDEN although GARDEN_ENABLED is off");
-            }
             if (AutoSelection.partnerIdleRoute() && !ctx.cameraCheck && !ctx.hasCamera) {
                 telemetry.addLine("!! No camera: tip 2 is only assumed, a miss is not caught");
             }
-        } else if (AutoSelection.preset == StartPreset.A && !AutoConstants.GARDEN_ENABLED) {
-            telemetry.addLine("   PAIR from A uses the GARDEN although GARDEN_ENABLED is off");
         }
         addWarnings();
         telemetry.addData("Up CELL", "%s  [%s]", startSide(), sideSource());

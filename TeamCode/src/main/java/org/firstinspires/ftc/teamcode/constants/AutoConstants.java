@@ -212,8 +212,8 @@ public class AutoConstants {
     public static boolean SOLO_NEAREST_SOURCE = true;
     public static CycleSource[] SOLO_SOURCES = {CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.BACK_FLOWER};
     // PAIR from A is the stronger robot and owns tips 1 and 3 (both Zone A): its pre-loads,
-    // then the GARDEN and the wall FLOWER (8 for tip 3). It uses the GARDEN even while
-    // GARDEN_ENABLED is off (AutoSelection.gardenForced). PAIR never crosses into the
+    // then the GARDEN and the wall FLOWER (8 for tip 3; with GARDEN_ENABLED off only the wall
+    // FLOWER's 4, so no tip 3). PAIR never crosses into the
     // partner's zone, so tip 2 (Zone B, 8) is the partner's: from B, its pre-loads and the
     // back FLOWER.
     public static CycleSource[] PAIR_A_SOURCES = {CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.NONE};
@@ -224,8 +224,8 @@ public class AutoConstants {
     public static int MAX_CYCLES = 4;
 
     // ---- SOLO routes for a partner that does not shoot (init menu X; AutoSelection.SoloRoute).
-    // Both use the GARDEN even while GARDEN_ENABLED is off (meant for the v2 robot, whose
-    // GARDEN intake is reliable) and the camera check (CAMERA_CHECK).
+    // Both use the camera check (CAMERA_CHECK). Like every route they follow GARDEN_ENABLED:
+    // while it is off the GARDEN is skipped and the next source in the list takes its place.
     // PARTNER_STAYS: the partner keeps its pre-loads. 16 POLLEN: pre-loads at the RIGHT CELL
     // (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER,
     // drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT; LEFT still up: back to
@@ -241,7 +241,7 @@ public class AutoConstants {
     // LEFT CELL; back FLOWER, shoot LEFT (8: tip 2 assumed); partner pile, back to the RIGHT
     // CELL, where the camera check (CAMERA_CHECK) confirms tip 2 or sends us back to LEFT;
     // wall FLOWER, shoot; park. Cycles that do not fit in the time left are dropped, never
-    // the park. The GARDEN is used here even with GARDEN_ENABLED off.
+    // the park.
     public static CycleSource[] PILE_SOURCES = {CycleSource.GARDEN, CycleSource.BACK_FLOWER,
             CycleSource.PARTNER_PILE, CycleSource.WALL_FLOWER};
     // Where the robot stops after driving over the partner's 4 POLLEN with the intake
