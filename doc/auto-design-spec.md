@@ -1,6 +1,6 @@
 # BIOBUZZ AUTO spec
 
-Current behavior of the AUTO code, for the team's programmers. TeleOp is described in `CLAUDE.md` and the `Robot` / `Controls` Javadoc. Sources: the code; BIOBUZZ manual TU10 (Figures 9-2, 9-9, 9-10, 10-2, 11-1, G304, G402). Field positions are read off the manual figures, about ±2 in.
+Current behavior of the AUTO code, for the team's programmers. TeleOp is described in `teleop-spec.md`. Sources: the code; BIOBUZZ manual TU10 (Figures 9-2, 9-9, 9-10, 10-2, 11-1, G304, G402). Field positions are read off the manual figures, about ±2 in.
 
 ## Goals
 

@@ -1,0 +1,65 @@
+# BIOBUZZ TeleOp spec
+
+Current behavior of the TeleOp code (`TeleOp: Red` / `TeleOp: Blue`: `opmodes/teleop/MatchTeleOp`, `Robot.update()`, `controls/Controls`), for the team's programmers. AUTO is in `auto-design-spec.md`. Numbers marked CALIBRATE or placeholder have not been measured.
+
+## Start
+
+- **Pose:** if AUTO for the same alliance ran within `PoseHandoff.MAX_AGE_S` (60 s), TeleOp carries on from the pose AUTO ended at. Otherwise it assumes the robot is at the start preset last picked on the AUTO init menu (A unless changed), placed as for AUTO; telemetry says which.
+- **Shooter:** the wheel is enabled at START and runs for the whole TeleOp at the target speed (below). There is no idle or pre-spin logic.
+- The pose is in the shared red field frame (see `auto-design-spec.md`, "Field and frame"); everything that aims depends on it.
+
+## Driving
+
+- **Field-centric mecanum** from the driver's left stick (move) and right stick X (turn). Travel follows a power curve (`ControlsConstants.DRIVE_EXPONENT`, 1.5) for finer control at low stick. Blue's sticks are turned around, so "forward" is away from the drivers on both alliances.
+- **Face-the-stick drive:** while the driver holds the right stick Y past `BUTTERFLY_THRESHOLD` (0.8), the robot turns to face the left stick's direction (stick up) or turns its back to it (stick down) and drives that way. Travel is scaled by the cosine of the heading error, so it slows while still turning. Settings: `DriveConstants.FACE_STICK_KP` (1.0, CALIBRATE), `FACE_STICK_MAX_TURN` (0.8), `FACE_STICK_DEADBAND` (0.2: inside it the robot keeps its heading). Despite the constant's name there are no butterfly pods; the mecanum wheels stay down.
+- **Heading:** from the goBILDA Pinpoint, not the hub IMU.
+
+## Pose resets
+
+- **D-pad right / left (either gamepad):** the robot is at the reset spot on the drivers' right / left; the pose is set there (`ControlsConstants.RESET_RIGHT_*` (34.6, 9, 90) / `RESET_LEFT_*` (34.6, 135, 270), red; mirrored for blue). Use it when odometry has drifted and the aim is off.
+- **Driver back / share:** the robot is squared up facing away from the drivers; only the heading is reset (`RESET_HEADING_H`, 0 for red), x and y are kept. Fixes field-centric drive without moving the pose.
+
+## Aiming
+
+- **Automatic (default):** `ShotSolver` aims from odometry only (no camera in TeleOp). It assumes the CELL on the robot's side of the HIVE (the nearer one, with hysteresis) is up and points the turret at it, with angular-velocity feedforward and a small lead (`TurretConstants.AIM_LEAD_SECONDS`, 0.03 s). Wheel speed (and hood, see below) come from the shot table for the distance; outside the table, `MANUAL_RPM` (3350). The table has one row (52.5 in, 3350 rpm), so today every distance gets 3350 rpm.
+- **Turret trim:** `HOLD_TRIM_DEG` (2) always, plus `SHOOT_TRIM_DEG` (3) while feeding, against the servo gears sagging under load.
+- **Manual:** the operator's right stick button toggles auto / manual. In manual the operator's right stick X turns the turret and the wheel runs at `MANUAL_RPM`.
+- **RPM trim:** operator d-pad up / down adds / takes `MANUAL_RPM_STEP` (50) per press, in both modes. There is no limit on the trim.
+
+## Shooting
+
+- Hold either right trigger. The sequence (`ShotController`) is IDLE until the wheel is at speed, then BLOCKER_OPEN for `BLOCKER_OPEN_TIME_MS` (200 ms), then SHOOTING: the transfer and intake feed at full power until the trigger is released. Releasing drops straight back to IDLE and closes the blocker.
+- **Wheel at speed:** with `ShooterConstants.WAIT_FOR_SPEED` off (the current robot), it always counts as at speed, so the sequence never waits for the wheel. On, it waits until the wheel is within `READY_TOLERANCE_RPM` (50).
+- **Hood:** with `HoodConstants.HOOD_ENABLED` off (the current robot), the hood is never moved. On (v2), it follows the shot table and the sequence also waits for it to settle (`HOOD_SETTLE_S`).
+- Nothing else gates a shot: no aim-settled check, no speed limit while driving, no shooting zone. The drivers decide when to shoot.
+
+## Intake and FLOWER arm
+
+- **Either left trigger:** intake (roller full, transfer 0.6).
+- **Either left bumper:** reverse (roller and transfer full reverse).
+- **While a shot feeds:** the shot sequence takes over the intake and transfer; the requested intake is ignored until the trigger is released.
+- **Y (either gamepad):** toggles the FLOWER arm up / down. It starts up.
+
+## Controls
+
+| Control | Driver (gamepad 1) | Operator (gamepad 2) |
+|---|---|---|
+| Drive (field-centric) | left stick move, right stick X turn | - |
+| Face-the-stick drive (hold) | right stick Y up (face) / down (back to it) | - |
+| Shoot (hold) | right trigger | right trigger |
+| Intake (hold) | left trigger | left trigger |
+| Reverse intake (hold) | left bumper | left bumper |
+| FLOWER arm toggle | Y | Y |
+| Auto / manual aim | - | right stick button |
+| Manual turret | - | right stick X |
+| RPM trim +/- 50 | - | d-pad up / down |
+| Reset pose to right / left spot | d-pad right / left | d-pad right / left |
+| Reset heading only | back / share | - |
+
+## Known gaps
+
+- **Which CELL is up is never checked:** the turret always aims at the nearer CELL, so after a tip the drivers must drive to the other side themselves.
+- **No shot gating or driver signal:** no shooting zone, ready signal, rumble or LED; shots fire whether or not the wheel is at speed (until `WAIT_FOR_SPEED` is turned on and the tolerance tuned).
+- **Shot table:** one placeholder row; calibrate with `Test: Shot Calibration` (see `auto-design-spec.md`, "v2 robot features").
+- **Reset spots:** `RESET_*` comments say they default to AUTO's start presets, but x is 34.6 while the presets are at x 60 / 61.5. Check which is right before relying on the reset.
+- `IntakeConstants.FLOWER_SHIFT_IN_TELEOP` exists but nothing reads it.
