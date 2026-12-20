@@ -99,10 +99,10 @@ public final class FullAuto {
     // the slot is picked in the init menu after the routine is built. While the GARDEN is
     // off it is left out of the list, so the later sources move up a place.
     private static CycleSource sourceFor(int index) {
-        if (AutoSelection.pileRoute()) {
+        CycleSource[] idle = AutoSelection.idleRouteSources();
+        if (idle != null) {
             // Fixed order, GARDEN included even while GARDEN_ENABLED is off.
-            return index < AutoConstants.PILE_SOURCES.length
-                    ? AutoConstants.PILE_SOURCES[index] : CycleSource.NONE;
+            return index < idle.length ? idle[index] : CycleSource.NONE;
         }
         CycleSource[] list;
         if (!AutoSelection.pair()) {
@@ -132,7 +132,7 @@ public final class FullAuto {
      */
     private static CycleSource chooseSource(AutoContext c, int index) {
         CycleSource[] candidates;
-        boolean pile = AutoSelection.pileRoute();
+        boolean pile = AutoSelection.partnerIdleRoute();
         if (!pile && !AutoSelection.pair() && AutoConstants.SOLO_NEAREST_SOURCE) {
             candidates = new CycleSource[] {
                     CycleSource.GARDEN, CycleSource.WALL_FLOWER, CycleSource.BACK_FLOWER};

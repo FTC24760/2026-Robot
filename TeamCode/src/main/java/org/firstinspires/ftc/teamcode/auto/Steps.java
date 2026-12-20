@@ -465,7 +465,7 @@ public final class Steps {
          */
         private boolean checking(AutoContext ctx) {
             if (checked || !ctx.cameraCheck || !ctx.tipAssumed
-                    || !(AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)) {
+                    || !(AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)) {
                 return false;
             }
             double now = ctx.now();
@@ -548,7 +548,7 @@ public final class Steps {
         public String name() {
             return driving ? drive.name()
                     : ctx0 != null && !checked && ctx0.cameraCheck && ctx0.tipAssumed
-                    && (AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)
+                    && (AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)
                     ? "camera check: did it tip?"
                     : ctx0 != null && ctx0.waitsForCell() ? "wait for our CELL to tip up"
                     : "in zone";

@@ -27,7 +27,7 @@ public class AutoConstants {
     // RIGHT CELL and send it on the wrong drive. Without it the auto assumes each tip from
     // the ball count (ASSUME_FIRST_TIP, PREDICT_TIP_WHEN_BLIND).
     public static boolean USE_CAMERA = false;
-    // Camera as a CHECK only (the partner-pile route, see PILE_*): the camera never changes
+    // Camera as a CHECK only (the partner-idle SOLO routes): the camera never changes
     // the up CELL while the robot drives or shoots. It is consulted once, when the robot
     // arrives to shoot after a tip it only ASSUMED from the ball count (never the first tip,
     // which always happens): if the camera has shown the CELL we took to be down still up,
@@ -37,8 +37,8 @@ public class AutoConstants {
     // the assumption stands. Independent of USE_CAMERA (which lets the camera rule all auto).
     // CALIBRATE the three times on the robot.
     public static boolean CAMERA_CHECK = true;
-    // The check runs on the partner-pile route only, unless this is on (then every SOLO and
-    // PAIR route too; the tuned Ottawa routes ran without it).
+    // The check runs on the partner-idle SOLO routes only (PARTNER_STAYS, PARTNER_PILE),
+    // unless this is on (then the standard SOLO and PAIR too; the Ottawa routes ran without it).
     public static boolean CAMERA_CHECK_ALL_ROUTES = false;
     public static double CAMERA_CHECK_SETTLE_S = 1.5;
     public static double CAMERA_CHECK_STEADY_S = 0.3;
@@ -214,7 +214,16 @@ public class AutoConstants {
     public static int DEFAULT_CYCLES = 3;
     public static int MAX_CYCLES = 4;
 
-    // ---- Partner-pile route (SOLO, init menu X, only if the partner agreed). ----
+    // ---- SOLO routes for a partner that does not shoot (init menu X; AutoSelection.SoloRoute).
+    // Both use the GARDEN even while GARDEN_ENABLED is off (meant for the v2 robot, whose
+    // GARDEN intake is reliable) and the camera check (CAMERA_CHECK).
+    // PARTNER_STAYS: the partner keeps its pre-loads. 16 POLLEN: pre-loads at the RIGHT CELL
+    // (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER,
+    // drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT; LEFT still up: back to
+    // LEFT for tip 2); park.
+    public static CycleSource[] PARTNER_STAYS_SOURCES = {CycleSource.GARDEN,
+            CycleSource.BACK_FLOWER, CycleSource.WALL_FLOWER};
+    // PARTNER_PILE (only if the partner agreed):
     // The partner does not shoot in AUTO: it parks to the side and leaves its 4 pre-load POLLEN
     // by its robot. As team 18270's partner does: the partner parks against our alliance wall
     // (x 0) just beyond the wall FLOWER (about y 55..75), with its POLLEN on the far side of

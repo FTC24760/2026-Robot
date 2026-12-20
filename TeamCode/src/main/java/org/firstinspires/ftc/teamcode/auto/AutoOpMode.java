@@ -129,12 +129,11 @@ public abstract class AutoOpMode extends OpMode {
             AutoSelection.parkAlt = !AutoSelection.parkAlt;
         }
         if (togglePile.rose(gamepad1.x) && !AutoSelection.pair()) {
-            AutoSelection.partnerPile = !AutoSelection.partnerPile;
-            if (AutoSelection.partnerPile) {
-                // The route has four cycles (GARDEN, back FLOWER, partner POLLEN, wall FLOWER).
-                ctx.cycles = AutoConstants.MAX_CYCLES;
-                AutoSelection.cycles = ctx.cycles;
-            }
+            AutoSelection.soloRoute = AutoSelection.soloRoute.next();
+            // A partner-idle route runs its whole source list.
+            AutoConstants.CycleSource[] list = AutoSelection.idleRouteSources();
+            ctx.cycles = list != null ? list.length : AutoConstants.DEFAULT_CYCLES;
+            AutoSelection.cycles = ctx.cycles;
         }
 
         // Only read the camera here: nothing may move until the match starts.
@@ -161,11 +160,18 @@ public abstract class AutoOpMode extends OpMode {
                 AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
         telemetry.addData("Park", "y %.0f   (B)", AutoSelection.parkY());
         if (!AutoSelection.pair()) {
-            telemetry.addData("Partner leaves POLLEN", "%s   (X, only if the partner agreed)%s",
-                    AutoSelection.partnerPile ? "YES" : "no",
-                    AutoSelection.partnerPile ? String.format(
-                            "   pile x %.0f y %.0f", AutoConstants.PILE_X, AutoConstants.PILE_Y) : "");
-            if (AutoSelection.partnerPile && !ctx.cameraCheck && !ctx.hasCamera) {
+            AutoSelection.SoloRoute r = AutoSelection.soloRoute;
+            telemetry.addData("SOLO route", "%s   (X)  %s", r,
+                    r == AutoSelection.SoloRoute.PARTNER_PILE
+                            ? String.format("partner parks, leaves its POLLEN at x %.0f y %.0f",
+                                    AutoConstants.PILE_X, AutoConstants.PILE_Y)
+                            : r == AutoSelection.SoloRoute.PARTNER_STAYS
+                            ? "partner keeps its pre-loads: GARDEN, back FLOWER, wall FLOWER"
+                            : "nearest source each cycle");
+            if (AutoSelection.partnerIdleRoute() && !AutoConstants.GARDEN_ENABLED) {
+                telemetry.addLine("   uses the GARDEN although GARDEN_ENABLED is off");
+            }
+            if (AutoSelection.partnerIdleRoute() && !ctx.cameraCheck && !ctx.hasCamera) {
                 telemetry.addLine("!! No camera: tip 2 is only assumed, a miss is not caught");
             }
         }
@@ -202,7 +208,7 @@ public abstract class AutoOpMode extends OpMode {
         // The check-only camera is read only on the routes that use it, so the others run
         // exactly as before (no Limelight polling in the loop).
         boolean checkRoute = ctx.cameraCheck
-                && (AutoSelection.pileRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES);
+                && (AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES);
         if (vision != null && (ctx.hasCamera || checkRoute)) {
             vision.update(robot.nowNs);
             if (ctx.hasCamera) {

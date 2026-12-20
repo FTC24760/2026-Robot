@@ -35,9 +35,21 @@ All numbers are placeholders until measured on the robot.
 3. No tip: GARDEN, shoot in Zone A, wall FLOWER, shoot in Zone A, park.
 4. Pre-loads tip: GARDEN, shoot in Zone B, back FLOWER, shoot in Zone B (that tips it), then the wall FLOWER and a shot in Zone A if it fits, otherwise park.
 
-### SOLO with the partner's POLLEN (init menu X, only if the partner agreed)
+### SOLO routes (init menu X)
 
-Modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order, GARDEN used even with `GARDEN_ENABLED` off):
+X cycles through three SOLO routes, by what the partner agreed to do in AUTO (`AutoSelection.SoloRoute`):
+
+| Route | When | Sources |
+|---|---|---|
+| STANDARD | default; the section above | nearest unused source each cycle, GARDEN per `GARDEN_ENABLED` (off on the v1 robot) |
+| PARTNER_STAYS | partner keeps its pre-loads and does not shoot | GARDEN, back FLOWER, wall FLOWER (fixed) |
+| PARTNER_PILE | partner parks and leaves its 4 pre-loads for us | GARDEN, back FLOWER, partner POLLEN, wall FLOWER (fixed) |
+
+Both partner routes use the GARDEN even with `GARDEN_ENABLED` off (they are meant for the v2 robot, whose GARDEN intake is reliable; the init screen notes it) and the camera check below. Picking one sets the cycles to the length of its list.
+
+**PARTNER_STAYS** (16 POLLEN: up to two tips): pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER, drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT, 4 of 8; LEFT still up: drive back and shoot LEFT for tip 2); park.
+
+**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order, GARDEN used even with `GARDEN_ENABLED` off):
 
 | Step | Does | Up CELL / count |
 |---|---|---|
@@ -48,9 +60,9 @@ Modelled on team 18270. The partner does not shoot in AUTO: it parks against our
 | 5 | **Camera check** on arrival: tip 2 seen -> shoot RIGHT; LEFT still up -> drive back and shoot LEFT (tip 2) | |
 | 6 | Wall FLOWER, shoot whichever CELL is up; park | tip 3 if all went in |
 
-Cycles that do not fit in the time left are skipped (a cheaper later one may still run); the park is always banked. Picking the option sets the cycles to 4.
+Cycles that do not fit in the time left are skipped (a cheaper later one may still run); the park is always banked.
 
-**Camera check (`CAMERA_CHECK`, on; `USE_CAMERA` stays off).** The camera never changes the up CELL while driving or shooting; main turned the always-on camera off because a late read undid the first tip. Instead it is consulted once, when the robot arrives to shoot after a tip that was only assumed from the ball count (never the first tip). Once `CAMERA_CHECK_SETTLE_S` (1.5 s) has passed since the burst, so the HIVE has stopped moving, a camera view held steady for `CAMERA_CHECK_STEADY_S` (0.3 s) decides: the CELL we took to be down still up means the tip did not happen, so it is undone and the robot drives to that CELL to shoot; the new CELL up confirms it. With no clear view within `CAMERA_CHECK_WAIT_S` (0.6 s) the assumption stands. All three are placeholders. The check runs on this route only; `CAMERA_CHECK_ALL_ROUTES` turns it on for the other routes too (off, so the routes tuned for Ottawa run exactly as before, without reading the camera).
+**Camera check (`CAMERA_CHECK`, on; `USE_CAMERA` stays off).** The camera never changes the up CELL while driving or shooting; main turned the always-on camera off because a late read undid the first tip. Instead it is consulted once, when the robot arrives to shoot after a tip that was only assumed from the ball count (never the first tip). Once `CAMERA_CHECK_SETTLE_S` (1.5 s) has passed since the burst, so the HIVE has stopped moving, a camera view held steady for `CAMERA_CHECK_STEADY_S` (0.3 s) decides: the CELL we took to be down still up means the tip did not happen, so it is undone and the robot drives to that CELL to shoot; the new CELL up confirms it. With no clear view within `CAMERA_CHECK_WAIT_S` (0.6 s) the assumption stands. All three are placeholders. The check runs on the two partner routes only; `CAMERA_CHECK_ALL_ROUTES` turns it on for STANDARD and PAIR too (off, so the routes tuned for Ottawa run exactly as before, without reading the camera).
 
 **Placeholders and a tight spot.** The pile and exit poses come from a match photo, not a measurement: agree the spot with the partner and measure it. With them, the drive from the pile back to the RIGHT CELL bulges toward our wall around the HIVE (`AROUND_HIVE_X` 20) and passes about 1 in from a partner parked at x 0..18 near y 70. Check the real positions before using this in a match; the partner may need to park nearer the audience or further along the wall.
 
@@ -104,7 +116,7 @@ The alliance is the OpMode (`Auto: Red` / `Auto: Blue`), so the right TeleOp is 
 | Start preset | D-pad left/right (A / B) | A |
 | Slot | A cycles SOLO / PAIR; SOLO also sets start A | SOLO |
 | Cycles | D-pad up/down, 0-4 | `DEFAULT_CYCLES` (3) |
-| Partner leaves POLLEN (SOLO) | X toggles; sets cycles to 4 | off |
+| SOLO route | X cycles STANDARD / PARTNER_STAYS / PARTNER_PILE; sets the cycles to the route's list | STANDARD |
 
 There is no up-CELL override: which CELL is up at the start comes only from the camera (during init), else RIGHT as the manual sets up every match. Telemetry shows the selection, the exact coordinates to place the robot at for this alliance, what PAIR will do from this start, and warnings: a start that does not match the slot; a start outside the zone; a CELL with no usable zone point; poses past our side of the field (G402). Selections are statics in `AutoSelection`, so they persist between matches until the app restarts or code is deployed.
 

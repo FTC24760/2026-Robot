@@ -36,15 +36,58 @@ public final class AutoSelection {
     public static StartPreset preset = StartPreset.A;
     public static Slot slot = Slot.SOLO;
     public static int cycles = AutoConstants.DEFAULT_CYCLES;
-    /**
-     * SOLO only, and only if the partner agreed: the partner parks and leaves its 4 pre-load
-     * POLLEN for us (AutoConstants.PILE_*). Runs the partner-pile route.
-     */
-    public static boolean partnerPile = false;
+    /** SOLO only: which route, by what the partner agreed to do in AUTO (init menu X). */
+    public enum SoloRoute {
+        /** The existing SOLO: nearest unused source before each shot, GARDEN per GARDEN_ENABLED. */
+        STANDARD,
+        /**
+         * The partner keeps its pre-loads and does not shoot. Fixed order, GARDEN included:
+         * pre-loads, GARDEN, back FLOWER, wall FLOWER (PARTNER_STAYS_SOURCES).
+         */
+        PARTNER_STAYS,
+        /**
+         * The partner parks and leaves its 4 pre-loads for us (PILE_*). Fixed order, GARDEN
+         * included: pre-loads, GARDEN, back FLOWER, partner POLLEN, wall FLOWER (PILE_SOURCES).
+         */
+        PARTNER_PILE;
 
-    /** True when the partner-pile route runs (SOLO with partnerPile). */
+        public SoloRoute next() {
+            SoloRoute[] all = values();
+            return all[(ordinal() + 1) % all.length];
+        }
+    }
+
+    public static SoloRoute soloRoute = SoloRoute.STANDARD;
+
+    /** The SOLO route in use, or null in PAIR. */
+    public static SoloRoute route() {
+        return slot == Slot.SOLO ? soloRoute : null;
+    }
+
+    /** True when the partner-pile route runs. */
     public static boolean pileRoute() {
-        return slot == Slot.SOLO && partnerPile;
+        return route() == SoloRoute.PARTNER_PILE;
+    }
+
+    /**
+     * True on the SOLO routes for a partner that does not shoot (PARTNER_STAYS, PARTNER_PILE):
+     * fixed source order, GARDEN used even while GARDEN_ENABLED is off, camera check on.
+     */
+    public static boolean partnerIdleRoute() {
+        SoloRoute r = route();
+        return r == SoloRoute.PARTNER_STAYS || r == SoloRoute.PARTNER_PILE;
+    }
+
+    /** The fixed source list of a partner-idle route, or null. */
+    public static AutoConstants.CycleSource[] idleRouteSources() {
+        SoloRoute r = route();
+        if (r == SoloRoute.PARTNER_PILE) {
+            return AutoConstants.PILE_SOURCES;
+        }
+        if (r == SoloRoute.PARTNER_STAYS) {
+            return AutoConstants.PARTNER_STAYS_SOURCES;
+        }
+        return null;
     }
 
     /** Park at PARK_Y_ALT instead of PARK_Y. */
