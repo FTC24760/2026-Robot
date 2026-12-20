@@ -81,6 +81,10 @@ public class Robot {
     public ShotController shotController;
     // TeleOp shooting help (zone, ready signal, fire gate); all off by default.
     public ShootGate shootGate;
+    // TeleOp camera for the shooting help's veto (ShootGate); built on first need, null
+    // without a Limelight. AUTO builds its own.
+    public Vision teleVision;
+    private boolean teleVisionTried;
     private boolean wasReady;
     private boolean ledSet;
     private long lastRumbleNs = Long.MIN_VALUE / 2;
@@ -207,6 +211,20 @@ public class Robot {
         shotController.shooterRpmOffset = controls.shooterRPMOffset;
         shotController.teleop = true;
         shotController.intaking = controls.intake();
+        // Camera veto: read the Limelight only while it is active.
+        if (ShootGate.vetoOn()) {
+            if (!teleVisionTried) {
+                teleVisionTried = true;
+                try {
+                    teleVision = new Vision(hardwareMap, alliance);
+                } catch (IllegalArgumentException notConfigured) {
+                    teleVision = null;
+                }
+            }
+            if (teleVision != null) {
+                teleVision.update(nowNs);
+            }
+        }
         // Pre-spin (zone + PRESPIN_IN_ZONE): the wheel only in the zone or while shooting.
         shooter.state = shootGate.wantsWheel(controls.shoot()
                 || shotController.state != ShotController.State.IDLE)
@@ -287,6 +305,9 @@ public class Robot {
     public void stop() {
         for (Subsystem subsystem : subsystems) {
             subsystem.stop();
+        }
+        if (teleVision != null) {
+            teleVision.stop();
         }
     }
 }

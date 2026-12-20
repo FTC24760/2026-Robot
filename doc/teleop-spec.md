@@ -35,9 +35,9 @@ Current behavior of the TeleOp code (`TeleOp: Red` / `TeleOp: Blue`: `opmodes/te
 
 ## Shooting help (ShootGateConstants, all off by default)
 
-The target design: the driver drives to the up side and intakes; the robot decides when a shot can score and gets ready for it; the driver only holds shoot. Which CELL is up is the driver's job (no camera in TeleOp): the robot always aims at the CELL on its side of the HIVE. Each part has its own flag, off by default, so TeleOp stays as it was at Ottawa until the drivers have practised with it. The zone in particular is only as big as the shot table's calibrated rows (one row today: a 12 in wide ring), so turn it on after calibration.
+The target design: the driver drives to the up side and intakes; the robot decides when a shot can score and gets ready for it; the driver only holds shoot. Which CELL is up is the driver's job: the robot always aims at the CELL on its side of the HIVE, and the camera is only used to veto a shot it can see would go into a CELL facing down (`CAMERA_VETO`). Each part has its own flag, off by default, so TeleOp stays as it was at Ottawa until the drivers have practised with it. The zone in particular is only as big as the shot table's calibrated rows (one row today: a 12 in wide ring), so turn it on after calibration.
 
-Everything is decided from the robot's own sensors and the fixed field geometry, not the camera:
+Everything is decided from the robot's own sensors and the fixed field geometry; the camera can only veto (below):
 
 | Part of "ready" | From |
 |---|---|
@@ -54,6 +54,7 @@ All of it is only as good as the odometry pose; the reset buttons fix drift.
 - **`ZONE_ENABLED`:** the zone and the ready signal (above). Ready = in the zone, loaded and (with `FIRE_GATE`) set up. Rumble on both gamepads when it becomes ready (`READY_RUMBLE_MS`, cooldown), LED green ready / red not (`READY_LED`), telemetry "READY" or why not.
   - `ZONE_GATES_SHOT` (on): holding shoot before ready waits; the shot goes the moment the robot is ready. Off: shoot fires anywhere, as before.
   - `PRESPIN_IN_ZONE` (on): the wheel spins only in the zone or while shooting, and not while reloading. Off: it runs all TeleOp, as before.
+- **`CAMERA_VETO` (on by default; acts only while `ZONE_ENABLED` or `FIRE_GATE` is on):** the camera never decides "ready", but if it sees the CELL we aim at facing down (or the other CELL up), the robot is on the down side: not ready, telemetry "camera sees our CELL down: drive to the other side", and with `FIRE_GATE` feeding pauses, which also stops a burst the moment the HIVE tips. With no camera view nothing changes. The camera is fixed to the chassis, so it only sees the HIVE when the robot faces it: it catches the mistake sometimes, not always. The veto holds `CAMERA_VETO_HOLD_S` (0.5 s) after the last such view; a clear view of our CELL up ends it. The Limelight is only read in TeleOp while the veto is active.
 - **`PULSE_FEED`:** one ball per transfer pulse (`PULSE_ON_MS`, rest `PULSE_OFF_MS`), the next only once the wheel is back at speed. Off: continuous feed, as before.
 
 AUTO is not affected by any of these.

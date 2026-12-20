@@ -47,6 +47,17 @@ public class ShootGateConstants {
     public static double READY_RUMBLE_COOLDOWN_S = 2.0;
     public static boolean READY_LED = true;
 
+    // ---- Camera veto (on by default; only acts while ZONE_ENABLED or FIRE_GATE is on). ----
+    // The camera never decides "ready": the driver drives to the up side. But if the camera
+    // sees the CELL we aim at facing down (or the other CELL up), the robot is on the down
+    // side: not ready, telemetry says so, and with FIRE_GATE feeding pauses (this also stops
+    // a burst the moment the HIVE tips). No camera view: nothing changes. The camera is fixed
+    // to the chassis, so it only sees the HIVE when the robot faces it. The Limelight is only
+    // read in TeleOp while this is active. The veto holds CAMERA_VETO_HOLD_S after the last
+    // such view, so a flicker does not let one shot through.
+    public static boolean CAMERA_VETO = true;
+    public static double CAMERA_VETO_HOLD_S = 0.5;
+
     // ---- Pulse feeding. ----
     // On: while shooting, the transfer pushes one ball per pulse (PULSE_ON_MS), rests at
     // least PULSE_OFF_MS, and starts the next pulse only once the wheel is back at speed,

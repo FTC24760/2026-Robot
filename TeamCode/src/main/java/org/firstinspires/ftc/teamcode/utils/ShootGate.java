@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.AutoConstants;
 import org.firstinspires.ftc.teamcode.constants.ShootGateConstants;
 import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Vision;
 
 /**
  * TeleOp shooting help: is the robot in the shooting zone, loaded and set up, so a shot now
@@ -31,6 +32,9 @@ public class ShootGate {
     // robot left the zone.
     private boolean reloading;
     private double intakeSinceShotS;
+    // Camera veto: the CELL we aim at was seen facing down until this time (nowNs).
+    private long cellDownUntilNs = Long.MIN_VALUE / 2;
+    private boolean cellDown;
 
     public ShootGate(Robot robot) {
         this.robot = robot;
@@ -38,6 +42,21 @@ public class ShootGate {
 
     public boolean zoneOn() {
         return ShootGateConstants.ZONE_ENABLED;
+    }
+
+    /** True if any shooting help is on (ready signal or fire gate). */
+    public static boolean helpOn() {
+        return ShootGateConstants.ZONE_ENABLED || ShootGateConstants.FIRE_GATE;
+    }
+
+    /** True while the camera veto is active: help on and CAMERA_VETO. Robot then reads the camera. */
+    public static boolean vetoOn() {
+        return helpOn() && ShootGateConstants.CAMERA_VETO;
+    }
+
+    /** The camera saw the CELL we aim at facing down (recently): we are on the down side. */
+    public boolean isCellDown() {
+        return cellDown;
     }
 
     public boolean isInZone() {
@@ -95,14 +114,37 @@ public class ShootGate {
             }
         }
 
-        setUp = !ShootGateConstants.FIRE_GATE || setUpNow();
+        updateVeto();
+        setUp = (!ShootGateConstants.FIRE_GATE || setUpNow()) && !cellDown;
         boolean zoneOk = !zoneOn() || (inZone && !reloading);
         ready = zoneOk && setUp;
         if (!ready) {
-            notReadyReason = zoneOn() && !inZone ? "out of the zone"
+            notReadyReason = cellDown ? "camera sees our CELL down: drive to the other side"
+                    : zoneOn() && !inZone ? "out of the zone"
                     : zoneOn() && reloading ? "reloading (run the intake or leave the zone)"
                     : notReadyReason;
         }
+    }
+
+    // Camera veto: a recent camera view showing the CELL we aim at down, or the other CELL up.
+    private void updateVeto() {
+        long now = robot.nowNs;
+        Vision vision = robot.teleVision;
+        if (!vetoOn() || vision == null) {
+            cellDown = false;
+            return;
+        }
+        Vision.HiveTarget t = vision.getTarget(now);
+        if (t != null && t.cell.alliance == robot.alliance) {
+            boolean seenIsOurs = CellSide.of(robot.alliance, t.cell.side) == robot.shotSolver.upSide;
+            if (seenIsOurs != t.cellUp) {
+                cellDownUntilNs = now + MathUtil.msToNs(ShootGateConstants.CAMERA_VETO_HOLD_S * 1000);
+            } else {
+                // A clear view of our CELL up (or the other down) ends the veto at once.
+                cellDownUntilNs = Long.MIN_VALUE / 2;
+            }
+        }
+        cellDown = now < cellDownUntilNs;
     }
 
     // Fire gate: wheel at speed, turret settled, hood settled, robot slow enough.
