@@ -40,6 +40,10 @@ public class AutoConstants {
     // The check runs on the partner-idle SOLO routes only (PARTNER_STAYS, PARTNER_PILE),
     // unless this is on (then the standard SOLO and PAIR too; the Ottawa routes ran without it).
     public static boolean CAMERA_CHECK_ALL_ROUTES = false;
+    // PAIR from start B: the partner's pre-load burst is assumed to happen and to tip the HIVE.
+    // Our pre-loads wait this long from the start, then go into our CELL, without the camera.
+    // PLACEHOLDER (CALIBRATE / agree with the partner): its spin-up plus burst plus the tip.
+    public static double PAIR_PARTNER_PRELOAD_S = 5.0;
     public static double CAMERA_CHECK_SETTLE_S = 1.5;
     public static double CAMERA_CHECK_STEADY_S = 0.3;
     public static double CAMERA_CHECK_WAIT_S = 0.6;

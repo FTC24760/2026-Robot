@@ -153,8 +153,9 @@ public abstract class AutoOpMode extends OpMode {
         telemetry.addData("Slot", "%s   (A)", AutoSelection.slot);
         if (AutoSelection.pair()) {
             telemetry.addLine(AutoSelection.preset == StartPreset.A
-                    ? "PAIR from A: Zone A only (GARDEN, wall FLOWER); holds fire while our CELL is down"
-                    : "PAIR from B: Zone B only (back FLOWER); waits until the camera sees our CELL up");
+                    ? "PAIR from A: Zone A only; holds fire while our CELL is down (camera shows when it is up)"
+                    : String.format("PAIR from B: Zone B only; pre-loads after %.1f s (partner's pre-loads assumed to tip)",
+                            AutoConstants.PAIR_PARTNER_PRELOAD_S));
         }
         telemetry.addData("Cycles after pre-loads", "%d   (d-pad up / down)%s", ctx.cycles,
                 AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
@@ -207,8 +208,7 @@ public abstract class AutoOpMode extends OpMode {
         robot.drivetrain.update();
         // The check-only camera is read only on the routes that use it, so the others run
         // exactly as before (no Limelight polling in the loop).
-        boolean checkRoute = ctx.cameraCheck
-                && (AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES);
+        boolean checkRoute = ctx.cameraCheck && AutoSelection.cameraCheckRoute();
         if (vision != null && (ctx.hasCamera || checkRoute)) {
             vision.update(robot.nowNs);
             if (ctx.hasCamera) {

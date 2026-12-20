@@ -459,13 +459,36 @@ public final class Steps {
         }
 
         /**
+         * PAIR, holding fire because our CELL is down: once the HIVE has settled since our
+         * last burst, a camera view held steady for CAMERA_CHECK_STEADY_S of our CELL up
+         * means it tipped (the partner's shots, or our assumed tip did not happen): take it.
+         */
+        private void watchForOwnCell(AutoContext ctx) {
+            if (!ctx.cameraCheck || !AutoSelection.cameraCheckRoute()) {
+                return;
+            }
+            double now = ctx.now();
+            double settledS = ctx.lastBurstEndS() + AutoConstants.CAMERA_CHECK_SETTLE_S;
+            CellSide own = ctx.shotSide();
+            if (ctx.cameraUpSide == own && now >= settledS
+                    && now - Math.max(ctx.cameraUpSinceS, settledS)
+                    >= AutoConstants.CAMERA_CHECK_STEADY_S) {
+                if (ctx.tipAssumed) {
+                    ctx.undoAssumedTip();
+                } else {
+                    ctx.setUpSide(own);
+                }
+            }
+        }
+
+        /**
          * The camera check before a shot that follows an ASSUMED tip. Returns true while it
          * is still waiting. Undoes the tip if, once the HIVE has settled, the camera steadily
          * shows the CELL we took to be down still up; confirms it if it shows the new one.
          */
         private boolean checking(AutoContext ctx) {
             if (checked || !ctx.cameraCheck || !ctx.tipAssumed
-                    || !(AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)) {
+                    || !AutoSelection.cameraCheckRoute()) {
                 return false;
             }
             double now = ctx.now();
@@ -531,9 +554,12 @@ public final class Steps {
                 return false;
             }
             // PAIR only shoots its own CELL: while it faces down, wait until the camera shows
-            // it up (the reserve window parks us, balls kept, if it never does). At start B
-            // this is the wait for the partner's pre-loads to tip the HIVE.
-            return !ctx.waitsForCell();
+            // it up (the reserve window parks us, balls kept, if it never does).
+            if (ctx.waitsForCell()) {
+                watchForOwnCell(ctx);
+                return false;
+            }
+            return true;
         }
 
         @Override
@@ -548,7 +574,7 @@ public final class Steps {
         public String name() {
             return driving ? drive.name()
                     : ctx0 != null && !checked && ctx0.cameraCheck && ctx0.tipAssumed
-                    && (AutoSelection.partnerIdleRoute() || AutoConstants.CAMERA_CHECK_ALL_ROUTES)
+                    && AutoSelection.cameraCheckRoute()
                     ? "camera check: did it tip?"
                     : ctx0 != null && ctx0.waitsForCell() ? "wait for our CELL to tip up"
                     : "in zone";

@@ -49,6 +49,15 @@ public final class FullAuto {
         // Pre-loads: the start is in the zone and faces the HIVE, so they go from there. SOLO
         // drives into the other zone first if that CELL is up. PAIR at start B holds fire
         // until its camera sees our CELL up (the partner's pre-loads tipped the HIVE).
+        // PAIR from start B: the partner (start A) is assumed to shoot its pre-loads reliably,
+        // and they always tip the HIVE. Wait for that burst, then take our CELL as up, without
+        // the camera. Later waits for our CELL use the camera (Steps.toZone).
+        steps.add(when("partner pre-loads",
+                c -> AutoSelection.pair() && AutoSelection.preset == StartPreset.B,
+                sequence("partner pre-loads",
+                        waitSeconds(AutoConstants.PAIR_PARTNER_PRELOAD_S),
+                        instant("assume partner tipped", c -> c.setUpSide(c.shotSide()))),
+                null));
         steps.add(zoneShot());
 
         for (int i = 0; i < AutoConstants.MAX_CYCLES; i++) {

@@ -78,6 +78,14 @@ public final class AutoSelection {
         return r == SoloRoute.PARTNER_STAYS || r == SoloRoute.PARTNER_PILE;
     }
 
+    /**
+     * Routes that read the camera for the check-only rules (CAMERA_CHECK): the partner-idle
+     * SOLO routes and PAIR (after the partner's pre-loads, which are assumed to tip).
+     */
+    public static boolean cameraCheckRoute() {
+        return partnerIdleRoute() || pair() || AutoConstants.CAMERA_CHECK_ALL_ROUTES;
+    }
+
     /** The fixed source list of a partner-idle route, or null. */
     public static AutoConstants.CycleSource[] idleRouteSources() {
         SoloRoute r = route();
