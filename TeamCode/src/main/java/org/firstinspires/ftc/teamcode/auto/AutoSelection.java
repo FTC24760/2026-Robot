@@ -51,17 +51,33 @@ public final class AutoSelection {
          */
         PARTNER_PILE;
 
+        /** The next route on the init menu; PARTNER_PILE is skipped while the GARDEN is off. */
         public SoloRoute next() {
             SoloRoute[] all = values();
-            return all[(ordinal() + 1) % all.length];
+            SoloRoute n = all[(ordinal() + 1) % all.length];
+            return n.available() ? n : n.next();
+        }
+
+        /**
+         * PARTNER_PILE needs the same floor intake as the GARDEN, so it is only offered while
+         * GARDEN_ENABLED is on.
+         */
+        public boolean available() {
+            return this != PARTNER_PILE || AutoConstants.GARDEN_ENABLED;
         }
     }
 
     public static SoloRoute soloRoute = SoloRoute.STANDARD;
 
-    /** The SOLO route in use, or null in PAIR. */
+    /**
+     * The SOLO route in use, or null in PAIR. PARTNER_PILE picked earlier falls back to
+     * PARTNER_STAYS if the GARDEN has been turned off since (e.g. from Panels).
+     */
     public static SoloRoute route() {
-        return slot == Slot.SOLO ? soloRoute : null;
+        if (slot != Slot.SOLO) {
+            return null;
+        }
+        return soloRoute.available() ? soloRoute : SoloRoute.PARTNER_STAYS;
     }
 
     /** True when the partner-pile route runs. */
@@ -93,7 +109,8 @@ public final class AutoSelection {
             return AutoConstants.PILE_SOURCES;
         }
         if (r == SoloRoute.PARTNER_STAYS) {
-            return AutoConstants.PARTNER_STAYS_SOURCES;
+            return AutoConstants.GARDEN_ENABLED ? AutoConstants.PARTNER_STAYS_SOURCES
+                    : AutoConstants.PARTNER_STAYS_NO_GARDEN_SOURCES;
         }
         return null;
     }

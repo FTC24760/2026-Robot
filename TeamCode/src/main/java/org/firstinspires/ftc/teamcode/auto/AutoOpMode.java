@@ -161,13 +161,15 @@ public abstract class AutoOpMode extends OpMode {
                 AutoConstants.GARDEN_ENABLED ? "" : "   GARDEN off");
         telemetry.addData("Park", "y %.0f   (B)", AutoSelection.parkY());
         if (!AutoSelection.pair()) {
-            AutoSelection.SoloRoute r = AutoSelection.soloRoute;
+            AutoSelection.SoloRoute r = AutoSelection.route();
             telemetry.addData("SOLO route", "%s   (X)  %s", r,
                     r == AutoSelection.SoloRoute.PARTNER_PILE
                             ? String.format("partner parks, leaves its POLLEN at x %.0f y %.0f",
                                     AutoConstants.PILE_X, AutoConstants.PILE_Y)
                             : r == AutoSelection.SoloRoute.PARTNER_STAYS
-                            ? "partner keeps its pre-loads: GARDEN, back FLOWER, wall FLOWER"
+                            ? (AutoConstants.GARDEN_ENABLED
+                                    ? "partner keeps its pre-loads: GARDEN, back FLOWER, wall FLOWER"
+                                    : "partner keeps its pre-loads: wall FLOWER, back FLOWER (GARDEN off)")
                             : "nearest source each cycle");
             if (AutoSelection.partnerIdleRoute() && !ctx.cameraCheck && !ctx.hasCamera) {
                 telemetry.addLine("!! No camera: tip 2 is only assumed, a miss is not caught");

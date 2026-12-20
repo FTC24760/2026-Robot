@@ -42,14 +42,14 @@ X cycles through three SOLO routes, by what the partner agreed to do in AUTO (`A
 | Route | When | Sources |
 |---|---|---|
 | STANDARD | default; the section above | nearest unused source each cycle, GARDEN per `GARDEN_ENABLED` (off on the v1 robot) |
-| PARTNER_STAYS | partner keeps its pre-loads and does not shoot | GARDEN (if enabled), back FLOWER, wall FLOWER (fixed) |
-| PARTNER_PILE | partner parks and leaves its 4 pre-loads for us | GARDEN (if enabled), back FLOWER, partner POLLEN, wall FLOWER (fixed) |
+| PARTNER_STAYS | partner keeps its pre-loads and does not shoot | GARDEN, back FLOWER, wall FLOWER; GARDEN off: wall FLOWER, back FLOWER (fixed) |
+| PARTNER_PILE | partner parks and leaves its 4 pre-loads for us; only while `GARDEN_ENABLED` | GARDEN, back FLOWER, partner POLLEN, wall FLOWER (fixed) |
 
-Both partner routes use the camera check below. Like every route they follow `GARDEN_ENABLED` (off on the v1 robot, whose GARDEN intake is unreliable; the v2 fix is not guaranteed): while it is off the GARDEN is skipped and the next source in the list takes its place, so the routes reach one fewer tip. Picking one sets the cycles to the length of its list.
+Both partner routes use the camera check below and follow `GARDEN_ENABLED` (off on the v1 robot, whose GARDEN intake is unreliable; the v2 fix is not guaranteed). With it off, PARTNER_STAYS takes the wall FLOWER, then the back FLOWER (`PARTNER_STAYS_NO_GARDEN_SOURCES`; two tips), and PARTNER_PILE is not offered, since collecting the partner's POLLEN off the floor is the same intake job as the GARDEN (X skips it; one picked earlier falls back to PARTNER_STAYS). Picking a route sets the cycles to the length of its list.
 
 **PARTNER_STAYS** (16 POLLEN: up to two tips): pre-loads at the RIGHT CELL (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER, drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT, 4 of 8; LEFT still up: drive back and shoot LEFT for tip 2); park.
 
-**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order; GARDEN only while `GARDEN_ENABLED`):
+**PARTNER_PILE**, modelled on team 18270. The partner does not shoot in AUTO: it parks against our alliance wall (x 0) just beyond the wall FLOWER (about y 55..75) and leaves its 4 pre-load POLLEN on the far side of its robot. We then have all 20 POLLEN for three tips (3 + 8 + 8). Route (`PILE_SOURCES`, fixed order; offered only while `GARDEN_ENABLED`):
 
 | Step | Does | Up CELL / count |
 |---|---|---|

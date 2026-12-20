@@ -224,14 +224,19 @@ public class AutoConstants {
     public static int MAX_CYCLES = 4;
 
     // ---- SOLO routes for a partner that does not shoot (init menu X; AutoSelection.SoloRoute).
-    // Both use the camera check (CAMERA_CHECK). Like every route they follow GARDEN_ENABLED:
-    // while it is off the GARDEN is skipped and the next source in the list takes its place.
+    // Both use the camera check (CAMERA_CHECK). With GARDEN_ENABLED off, PARTNER_STAYS uses
+    // PARTNER_STAYS_NO_GARDEN_SOURCES, and PARTNER_PILE is not offered (collecting the
+    // partner's POLLEN off the floor is the same intake job as the GARDEN).
     // PARTNER_STAYS: the partner keeps its pre-loads. 16 POLLEN: pre-loads at the RIGHT CELL
     // (tip 1); GARDEN, shoot LEFT; back FLOWER, shoot LEFT (8: tip 2 assumed); wall FLOWER,
     // drive to the RIGHT CELL, camera check (tip 2 seen: shoot RIGHT; LEFT still up: back to
     // LEFT for tip 2); park.
     public static CycleSource[] PARTNER_STAYS_SOURCES = {CycleSource.GARDEN,
             CycleSource.BACK_FLOWER, CycleSource.WALL_FLOWER};
+    // With GARDEN_ENABLED off: the nearer wall FLOWER first (shoot LEFT), then the back FLOWER
+    // next to the LEFT CELL's spot (shoot LEFT, 8: tip 2). 12 POLLEN, two tips.
+    public static CycleSource[] PARTNER_STAYS_NO_GARDEN_SOURCES = {CycleSource.WALL_FLOWER,
+            CycleSource.BACK_FLOWER};
     // PARTNER_PILE (only if the partner agreed):
     // The partner does not shoot in AUTO: it parks to the side and leaves its 4 pre-load POLLEN
     // by its robot. As team 18270's partner does: the partner parks against our alliance wall
