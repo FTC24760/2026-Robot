@@ -31,7 +31,32 @@ Current behavior of the TeleOp code (`TeleOp: Red` / `TeleOp: Blue`: `opmodes/te
 - Hold either right trigger. The sequence (`ShotController`) is IDLE until the wheel is at speed, then BLOCKER_OPEN for `BLOCKER_OPEN_TIME_MS` (200 ms), then SHOOTING: the transfer and intake feed at full power until the trigger is released. Releasing drops straight back to IDLE and closes the blocker.
 - **Wheel at speed:** with `ShooterConstants.WAIT_FOR_SPEED` off (the current robot), it always counts as at speed, so the sequence never waits for the wheel. On, it waits until the wheel is within `READY_TOLERANCE_RPM` (50).
 - **Hood:** with `HoodConstants.HOOD_ENABLED` off (the current robot), the hood is never moved. On (v2), it follows the shot table and the sequence also waits for it to settle (`HOOD_SETTLE_S`).
-- Nothing else gates a shot: no aim-settled check, no speed limit while driving, no shooting zone. The drivers decide when to shoot.
+- With the shooting help off (below, the default), nothing else gates a shot: the drivers decide when to shoot.
+
+## Shooting help (ShootGateConstants, all off by default)
+
+The target design: the driver drives to the up side and intakes; the robot decides when a shot can score and gets ready for it; the driver only holds shoot. Which CELL is up is the driver's job (no camera in TeleOp): the robot always aims at the CELL on its side of the HIVE. Each part has its own flag, off by default, so TeleOp stays as it was at Ottawa until the drivers have practised with it. The zone in particular is only as big as the shot table's calibrated rows (one row today: a 12 in wide ring), so turn it on after calibration.
+
+Everything is decided from the robot's own sensors and the fixed field geometry, not the camera:
+
+| Part of "ready" | From |
+|---|---|
+| In the shooting zone | odometry pose vs the CELL's known field position: distance inside the calibrated table range (+ margin) and the shot within `AutoConstants.ZONE_MAX_OFF_AXIS_DEG` of the CELL's opening, with hysteresis (same test as AUTO) |
+| Wheel at speed | shooter encoder vs target, within `ShooterConstants.READY_TOLERANCE_RPM` |
+| Turret on target | bearing from the pose vs the turret's commanded angle, within `AIM_READY_DEG` for `AIM_SETTLE_S` (servo has no feedback); manual aim always counts as on target |
+| Hood settled (v2) | commanded position steady for `HoodConstants.HOOD_SETTLE_S` |
+| Robot slow enough | odometry speed < `MAX_SPEED_IN_PER_S`, turn < `MAX_TURN_DEG_PER_S` |
+| Loaded | no ball sensor: intake ran `REARM_INTAKE_S` since the last shot, or the robot left the zone |
+
+All of it is only as good as the odometry pose; the reset buttons fix drift.
+
+- **`FIRE_GATE`:** the blocker opens only when wheel, turret, hood and motion are OK, and the same check runs before every ball: if it fails mid-burst, feeding pauses until it passes.
+- **`ZONE_ENABLED`:** the zone and the ready signal (above). Ready = in the zone, loaded and (with `FIRE_GATE`) set up. Rumble on both gamepads when it becomes ready (`READY_RUMBLE_MS`, cooldown), LED green ready / red not (`READY_LED`), telemetry "READY" or why not.
+  - `ZONE_GATES_SHOT` (on): holding shoot before ready waits; the shot goes the moment the robot is ready. Off: shoot fires anywhere, as before.
+  - `PRESPIN_IN_ZONE` (on): the wheel spins only in the zone or while shooting, and not while reloading. Off: it runs all TeleOp, as before.
+- **`PULSE_FEED`:** one ball per transfer pulse (`PULSE_ON_MS`, rest `PULSE_OFF_MS`), the next only once the wheel is back at speed. Off: continuous feed, as before.
+
+AUTO is not affected by any of these.
 
 ## Intake and FLOWER arm
 
@@ -58,8 +83,8 @@ Current behavior of the TeleOp code (`TeleOp: Red` / `TeleOp: Blue`: `opmodes/te
 
 ## Known gaps
 
-- **Which CELL is up is never checked:** the turret always aims at the nearer CELL, so after a tip the drivers must drive to the other side themselves.
-- **No shot gating or driver signal:** no shooting zone, ready signal, rumble or LED; shots fire whether or not the wheel is at speed (until `WAIT_FOR_SPEED` is turned on and the tolerance tuned).
+- **Which CELL is up is never checked (by design):** the drivers drive to the up side; the turret aims at the CELL on the robot's side.
+- **Shooting help is off by default:** until it is turned on (after shot table calibration and driver practice), there is no zone, ready signal or fire gate.
 - **Shot table:** one placeholder row; calibrate with `Test: Shot Calibration` (see `auto-design-spec.md`, "v2 robot features").
 - **Reset spots:** `RESET_*` comments say they default to AUTO's start presets, but x is 34.6 while the presets are at x 60 / 61.5. Check which is right before relying on the reset.
 - `IntakeConstants.FLOWER_SHIFT_IN_TELEOP` exists but nothing reads it.

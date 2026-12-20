@@ -1,5 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.utils.ShootGate;
+
+import org.firstinspires.ftc.teamcode.constants.ShootGateConstants;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 
@@ -75,6 +79,11 @@ public class Robot {
 
     public ShotSolver shotSolver;
     public ShotController shotController;
+    // TeleOp shooting help (zone, ready signal, fire gate); all off by default.
+    public ShootGate shootGate;
+    private boolean wasReady;
+    private boolean ledSet;
+    private long lastRumbleNs = Long.MIN_VALUE / 2;
 
     public Controls controls;
 
@@ -109,6 +118,7 @@ public class Robot {
 
         shotSolver = new ShotSolver(this);
         shotController = new ShotController(this);
+        shootGate = new ShootGate(this);
 
         controls = new Controls(opMode);
     }
@@ -195,7 +205,33 @@ public class Robot {
         }
         shotController.shootPressed = controls.shoot();
         shotController.shooterRpmOffset = controls.shooterRPMOffset;
+        shotController.teleop = true;
+        shotController.intaking = controls.intake();
+        // Pre-spin (zone + PRESPIN_IN_ZONE): the wheel only in the zone or while shooting.
+        shooter.state = shootGate.wantsWheel(controls.shoot()
+                || shotController.state != ShotController.State.IDLE)
+                ? Shooter.State.ENABLED : Shooter.State.DISABLED;
         shotController.update();
+        readySignal();
+    }
+
+    // Rumble both gamepads when the robot becomes ready to fire, and show it on the LED.
+    private void readySignal() {
+        if (!shootGate.zoneOn() && !ShootGateConstants.FIRE_GATE) {
+            return;
+        }
+        boolean ready = shootGate.isReady();
+        boolean shooting = shotController.state != ShotController.State.IDLE;
+        if (ready && !wasReady && !shooting && ShootGateConstants.READY_RUMBLE_MS > 0
+                && (nowNs - lastRumbleNs) * 1e-9 >= ShootGateConstants.READY_RUMBLE_COOLDOWN_S) {
+            controls.rumble(ShootGateConstants.READY_RUMBLE_MS);
+            lastRumbleNs = nowNs;
+        }
+        if (ShootGateConstants.READY_LED && (ready != wasReady || !ledSet)) {
+            controls.setLed(ready);
+            ledSet = true;
+        }
+        wasReady = ready;
     }
 
     // Either left trigger runs the intake roller and transfer; either left bumper runs
@@ -221,7 +257,8 @@ public class Robot {
             intake.blockerOpen = true;
         } else if (shotController.state == ShotController.State.SHOOTING) {
             intake.blockerOpen = true;
-            intake.state = Intake.State.SHOOT;
+            // Paused between pulses or by the fire gate (TeleOp help); always on otherwise.
+            intake.state = shotController.feedNow ? Intake.State.SHOOT : Intake.State.OFF;
         }
         else {
             intake.blockerOpen = false;
@@ -239,6 +276,7 @@ public class Robot {
     }
 
     public void updateTelemetry() {
+        shootGate.addTelemetry(telemetry);
         shotController.addTelemetry(telemetry);
         for (Subsystem subsystem : subsystems) {
             subsystem.addTelemetry(telemetry);

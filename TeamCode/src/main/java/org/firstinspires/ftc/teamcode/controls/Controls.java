@@ -78,6 +78,20 @@ public class Controls {
                                     operator.left_trigger > TRIGGER_THRESHOLD;}
     public boolean intakeReverse() {return driver.left_bumper ||
                                            operator.left_bumper;}
+    /** Rumble both gamepads (the TeleOp ready signal). */
+    public void rumble(int ms) {
+        driver.rumble(ms);
+        operator.rumble(ms);
+    }
+
+    /** Gamepad LED on both pads: green ready, red not (PS4/PS5-style pads only). */
+    public void setLed(boolean ready) {
+        double r = ready ? 0 : 1;
+        double g = ready ? 1 : 0;
+        driver.setLedColor(r, g, 0, Gamepad.LED_DURATION_CONTINUOUS);
+        operator.setLedColor(r, g, 0, Gamepad.LED_DURATION_CONTINUOUS);
+    }
+
     public Controls(OpMode opMode) {
         driver = opMode.gamepad1;
         operator = opMode.gamepad2;

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.utils;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
+import org.firstinspires.ftc.teamcode.constants.ShootGateConstants;
 import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -39,6 +40,18 @@ public class ShotController {
     // Added to the wheel speed in both aim modes, RPM. Robot copies it from the operator's
     // d-pad trim (Controls.shooterRPMOffset) every loop; Auto leaves it at 0.
     public double shooterRpmOffset;
+    // TeleOp only (Robot.update sets it each loop; AUTO leaves it false): use the shooting
+    // help (ShootGate) for when the shot may start and each ball may feed.
+    public boolean teleop;
+    // TeleOp: the intake is running this loop (counts as reloading, ShootGate).
+    public boolean intaking;
+    // Feed balls this loop (read by Robot.runIntake while SHOOTING). Always true in AUTO and
+    // with the shooting help off; paused by the fire gate, or between pulses (PULSE_FEED).
+    public boolean feedNow;
+    private boolean fedThisShot;
+    private boolean pulsing;
+    private long pulseStartNs;
+    private long pulseEndNs = Long.MIN_VALUE / 2;
     Shooter shooter;
     Turret turret;
     ShotSolver shotSolver;
@@ -58,13 +71,52 @@ public class ShotController {
         shotSolver.update();
         runTurret(robot.loopSeconds);
         runShooter();
+        if (teleop) {
+            robot.shootGate.update(intaking);
+        }
         runState();
+        runFeed();
+    }
+
+    // Whether to feed this loop while SHOOTING: the fire gate (TeleOp) may pause it, and
+    // pulse feeding (TeleOp) pushes one ball per pulse once the wheel is back at speed.
+    private void runFeed() {
+        boolean help = teleop && (ShootGateConstants.FIRE_GATE || ShootGateConstants.PULSE_FEED);
+        if (state != State.SHOOTING || !help) {
+            feedNow = state == State.SHOOTING;
+            pulsing = false;
+            fedThisShot |= feedNow;
+            return;
+        }
+        boolean gateOk = !ShootGateConstants.FIRE_GATE || robot.shootGate.isSetUp();
+        if (!ShootGateConstants.PULSE_FEED) {
+            feedNow = gateOk;
+        } else {
+            long now = robot.nowNs;
+            if (pulsing && now - pulseStartNs >= MathUtil.msToNs(ShootGateConstants.PULSE_ON_MS)) {
+                pulsing = false;
+                pulseEndNs = now;
+            }
+            boolean rested = now - pulseEndNs >= MathUtil.msToNs(ShootGateConstants.PULSE_OFF_MS);
+            boolean wheelOk = Math.abs(shooter.getActualRpm() - shooter.getTargetRpm())
+                    <= ShooterConstants.READY_TOLERANCE_RPM;
+            if (!pulsing && rested && gateOk && wheelOk) {
+                pulsing = true;
+                pulseStartNs = now;
+            }
+            feedNow = pulsing;
+        }
+        fedThisShot |= feedNow;
     }
 
     // Advance the shot sequence one step. Called after runShooter() so the speed check
     // uses this loop's wheel reading.
     private void runState() {
         if (!shootPressed) {
+            if (state != State.IDLE && fedThisShot && teleop) {
+                robot.shootGate.shotEnded();
+            }
+            fedThisShot = false;
             state = State.IDLE;
             return;
         }
@@ -72,7 +124,13 @@ public class ShotController {
         switch (state) {
             case IDLE:
                 // v2 hood: also wait for it to reach the table position (no feedback).
-                if (shooter.isAtTargetRpm()
+                // TeleOp shooting help: in the zone and ready (zone gating), or set up
+                // (fire gate alone).
+                boolean helpOk = !teleop
+                        || (ShootGateConstants.ZONE_ENABLED && ShootGateConstants.ZONE_GATES_SHOT
+                        ? robot.shootGate.isReady()
+                        : !ShootGateConstants.FIRE_GATE || robot.shootGate.isSetUp());
+                if (shooter.isAtTargetRpm() && helpOk
                         && (!robot.hood.inUse() || robot.hood.isSettled(robot.nowNs))) {
                     state = State.BLOCKER_OPEN;
                     blockerOpenedNs = robot.nowNs;
