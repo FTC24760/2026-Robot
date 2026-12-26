@@ -1,44 +1,47 @@
-package org.firstinspires.ftc.teamcode.controls;
-
-import static org.firstinspires.ftc.teamcode.constants.ControlsConstants.BUTTERFLY_THRESHOLD;
-import static org.firstinspires.ftc.teamcode.constants.ControlsConstants.TRIGGER_THRESHOLD;
+package org.firstinspires.ftc.teamcode;
 
 import static java.lang.Math.abs;
 import static java.lang.Math.signum;
 
+import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
-import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
 import org.firstinspires.ftc.teamcode.utils.EdgeDetector;
 
-/**
- * Both gamepads. Turns sticks and buttons into intents; Robot decides what they do.
- * Call update() once per loop, before reading any of the *Pressed fields.
- *
- * Driver (gamepad 1):
- *   left stick       drive (field-centric): up = forward, sideways = strafe
- *   right stick x    turn
- *   right stick y    hold up: turn to face the left stick; hold down: face away from it
- *                    (past BUTTERFLY_THRESHOLD; travel is cosine-scaled, see Drivetrain)
- *   left trigger     intake
- *   right trigger    shoot (hold)
- *   Y                flower arm toggle
- *   d-pad right/left robot is at the reset spot on our right / left (as the drivers see
- *                    it; ControlsConstants.RESET_*): reset the pose there
- *   back / share     robot is squared up facing away from us: reset the heading only
- *                    (ControlsConstants.RESET_HEADING_H); x / y stay as they are
- *
- * Operator (gamepad 2):
- *   right stick x    manual turret
- *   right stick btn  toggle auto / manual aim
- *   left trigger     intake
- *   right trigger    shoot (hold)
- *   Y                flower arm toggle
- *   d-pad up / down  shooter RPM trim +/- MANUAL_RPM_STEP
- *   d-pad right/left same as the driver's: reset the pose to the right / left spot
- */
+@Configurable
 public class Controls {
+    public static double DRIVE_EXPONENT = 1.5;
+    // A trigger counts as pressed above this (0 to 1).
+    public static double TRIGGER_THRESHOLD = 0.2;
+    // The driver's right stick y must pass this (0 to 1), up or down, for face-the-stick
+    // drive (Drivetrain.driveFacingStick).
+    public static double BUTTERFLY_THRESHOLD = 0.8;
+    // Shooter RPM trim per operator d-pad up / down press (Controls.shooterRPMOffset).
+    public static double MANUAL_RPM_STEP = 50;
+
+    // Pose reset (d-pad right / left on either gamepad): where the ROBOT CENTRE is and which
+    // way its FRONT faces when the robot is placed at the reset spot on the drivers' right /
+    // left. Written for red in the field frame described in AutoConstants (inches, degrees);
+    // blue is worked out automatically (FieldPoses), so right / left stay the drivers' own.
+    // Defaults are AUTO's start presets A / B: back against the wall, front facing the HIVE.
+    public static double RESET_LEFT_X = 34.6, RESET_LEFT_Y = 135, RESET_LEFT_H = 270;
+    public static double RESET_RIGHT_X = 34.6, RESET_RIGHT_Y = 9, RESET_RIGHT_H = 90;
+
+    // Heading reset (driver back / share): the heading, degrees, red field frame, the robot
+    // is given when its FRONT points straight away from the drivers. Only the heading is
+    // reset (x / y are kept), so field-centric "forward" is fixed at once; aim stays right
+    // only as far as the robot really was square. Blue adds 180 (FieldPoses).
+    public static double RESET_HEADING_H = 0;
+
+    // Red-side poses (heading converted to radians); Robot turns them for blue.
+    public static Pose resetLeft() {
+        return new Pose(RESET_LEFT_X, RESET_LEFT_Y, Math.toRadians(RESET_LEFT_H));
+    }
+    public static Pose resetRight() {
+        return new Pose(RESET_RIGHT_X, RESET_RIGHT_Y, Math.toRadians(RESET_RIGHT_H));
+    }
     Gamepad driver;
     Gamepad operator;
 
@@ -88,9 +91,9 @@ public class Controls {
         resetHeadingPressed = resetHeading.rose(driver.back || driver.share);
         shotModeTogglePressed = shotModeToggle.rose(operator.right_stick_button);
         if (manualRpmUp.rose(operator.dpad_up))
-            shooterRPMOffset += ControlsConstants.MANUAL_RPM_STEP;
+            shooterRPMOffset += MANUAL_RPM_STEP;
         if (manualRpmDown.rose(operator.dpad_down))
-            shooterRPMOffset -= ControlsConstants.MANUAL_RPM_STEP;
+            shooterRPMOffset -= MANUAL_RPM_STEP;
 
     }
 }

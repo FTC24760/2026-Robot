@@ -4,7 +4,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
-import org.firstinspires.ftc.teamcode.constants.RobotConstants;
+import org.firstinspires.ftc.teamcode.Robot;
 
 import java.util.List;
 
@@ -39,11 +39,11 @@ public class HubManager {
 
     /** @return nominal voltage / battery voltage, refreshed every VOLTAGE_READ_PERIOD_MS. */
     public double getVoltageScale(long nowNs) {
-        long periodNs = MathUtil.msToNs(RobotConstants.VOLTAGE_READ_PERIOD_MS);
+        long periodNs = MathUtil.msToNs(Robot.VOLTAGE_READ_PERIOD_MS);
 
         if (lastVoltageReadNs == 0 || nowNs - lastVoltageReadNs >= periodNs) {
             double voltage = voltageSensor == null ? 0.0 : voltageSensor.getVoltage();
-            voltageScale = voltage > 0.1 ? RobotConstants.NOMINAL_VOLTAGE / voltage : 1.0;
+            voltageScale = voltage > 0.1 ? Robot.NOMINAL_VOLTAGE / voltage : 1.0;
             lastVoltageReadNs = nowNs;
         }
 

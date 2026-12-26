@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.utils;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
@@ -56,7 +56,7 @@ public class ShotController {
                 }
                 break;
             case BLOCKER_OPEN:
-                if (robot.nowNs - blockerOpenedNs >= MathUtil.msToNs(IntakeConstants.BLOCKER_OPEN_TIME_MS)) {
+                if (robot.nowNs - blockerOpenedNs >= MathUtil.msToNs(Intake.BLOCKER_OPEN_TIME_MS)) {
                     state = State.SHOOTING;
                 }
                 break;

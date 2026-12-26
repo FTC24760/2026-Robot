@@ -5,23 +5,32 @@ import static org.firstinspires.ftc.teamcode.utils.MathUtil.ticksPerSecondToRpm;
 
 import static java.lang.Math.abs;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
-import org.firstinspires.ftc.teamcode.utils.FlywheelController;
 
+@Configurable
 public class Shooter implements Subsystem {
+    public static String MOTOR_NAME = "shooter";
+    public static DcMotorSimple.Direction direction = DcMotorSimple.Direction.REVERSE;
+    public static final double TICKS_PER_REV = 28.0;
+    public static double MANUAL_RPM = 3350;
+    public static double kF = 0.0004;
+    public static double kS = 0.13;
+    public static double kP = 0.009;
+    public static double BANG_BANG_ACTIVATION = 80;
+
     public enum State {
         ENABLED,
         DISABLED
     }
 
     private final DcMotorEx motor;
-    private final FlywheelController controller = new FlywheelController();
 
     public State state = State.DISABLED;
     private double targetTicksPerSecond;
@@ -30,10 +39,10 @@ public class Shooter implements Subsystem {
     public double shootRpm = Double.NaN;
 
     public Shooter(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, ShooterConstants.MOTOR_NAME);
+        motor = hardwareMap.get(DcMotorEx.class, MOTOR_NAME);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        motor.setDirection(ShooterConstants.direction);
+        motor.setDirection(direction);
     }
     public void clearShootRpm() {
         shootRpm = Double.NaN;
@@ -43,7 +52,7 @@ public class Shooter implements Subsystem {
         if (!Double.isNaN(shootRpm)) {
             return shootRpm;
         }
-        return ShooterConstants.MANUAL_RPM;
+        return MANUAL_RPM;
     }
 
     public void update() {
@@ -55,9 +64,9 @@ public class Shooter implements Subsystem {
         } else {
             double targetRpm = getStateTargetRpm();
 
-            targetTicksPerSecond = rpmToTicksPerSecond(targetRpm, ShooterConstants.TICKS_PER_REV);
+            targetTicksPerSecond = rpmToTicksPerSecond(targetRpm, TICKS_PER_REV);
 
-            power = controller.calculate(
+            power = calculate(
                     targetTicksPerSecond,
                     actualTicksPerSecond,
                     Robot.voltageScale
@@ -66,13 +75,20 @@ public class Shooter implements Subsystem {
         }
         motor.setPower(power);
     }
+    public double calculate(double current, double target, double voltageScale) {
+        double bangBang = (target - current >= BANG_BANG_ACTIVATION)? 1 : 0;
+        return voltageScale * (kS +
+                kF * target +
+                kP * (target - current) +
+                bangBang);
+    }
 
     public double getTargetRpm() {
-        return ticksPerSecondToRpm(targetTicksPerSecond, ShooterConstants.TICKS_PER_REV);
+        return ticksPerSecondToRpm(targetTicksPerSecond, TICKS_PER_REV);
     }
 
     public double getActualRpm() {
-        return ticksPerSecondToRpm(actualTicksPerSecond, ShooterConstants.TICKS_PER_REV);
+        return ticksPerSecondToRpm(actualTicksPerSecond, TICKS_PER_REV);
     }
 
     /** True when the wheel is at shooting speed, close enough to feed the next ball. */
@@ -90,7 +106,7 @@ public class Shooter implements Subsystem {
         telemetry.addData("Target RPM", getTargetRpm());
         telemetry.addData("Actual RPM", "%.1f", getActualRpm());
         telemetry.addData("Shooter power", "%.3f", power);
-        telemetry.addData("Feedforward", ShooterConstants.kF);
+        telemetry.addData("Feedforward", kF);
     }
     private double getStateTargetRpm() {
         if (state == State.ENABLED) {

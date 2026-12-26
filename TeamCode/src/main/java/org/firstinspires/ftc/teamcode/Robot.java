@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 
@@ -7,8 +8,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
-import org.firstinspires.ftc.teamcode.controls.Controls;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.*;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -21,9 +20,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+@Configurable
 public class Robot {
+    public static double MAX_LOOP_SECONDS = 0.1;
+    public static double NOMINAL_VOLTAGE = 12.0;
+    public static double VOLTAGE_READ_PERIOD_MS = 250;
     OpMode opmode;
-    HardwareMap hardwareMap;
+    public HardwareMap hardwareMap;
     Telemetry telemetry;
     public Alliance alliance = Alliance.RED;
     HubManager hubManager;
@@ -80,6 +83,7 @@ public class Robot {
     private void updateLoopTime() {
         long now = System.nanoTime();
         loopSeconds = nowNs == 0 ? 0 : (now - nowNs) / 1e9;
+        loopSeconds = Math.min(loopSeconds, MAX_LOOP_SECONDS);
         nowNs = now;
         voltageScale = hubManager.getVoltageScale(nowNs);
     }
@@ -99,14 +103,14 @@ public class Robot {
     }
     private void runResetPose() {
         if (controls.resetPoseRightPressed()) {
-            drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetRight()));
+            drivetrain.setPose(FieldPoses.forAlliance(alliance, Controls.resetRight()));
         } else if (controls.resetPoseLeftPressed()) {
-            drivetrain.setPose(FieldPoses.forAlliance(alliance, ControlsConstants.resetLeft()));
+            drivetrain.setPose(FieldPoses.forAlliance(alliance, Controls.resetLeft()));
         } else if (controls.resetHeadingPressed) {
             // Robot is squared up, front away from the drivers: fix the heading, keep x / y.
             Pose now = drivetrain.getPose();
             double heading = FieldPoses.forAlliance(alliance,
-                    new Pose(0, 0, Math.toRadians(ControlsConstants.RESET_HEADING_H))).heading();
+                    new Pose(0, 0, Math.toRadians(Controls.RESET_HEADING_H))).heading();
             drivetrain.setPose(new Pose(now.x(), now.y(), heading));
         }
     }

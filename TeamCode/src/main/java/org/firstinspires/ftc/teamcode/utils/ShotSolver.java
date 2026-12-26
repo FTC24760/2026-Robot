@@ -1,11 +1,9 @@
 package org.firstinspires.ftc.teamcode.utils;
 
 import com.pedropathing.follower.Follower;
-import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.constants.HoodConstants;
-import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 /**
  * Works out how to hit the HIVE from where the robot is: turret bearing, wheel speed and
@@ -32,8 +30,7 @@ public class ShotSolver {
     }
 
     public void update() {
-        hoodAngle = HoodConstants.HOOD_UP_POSITION;
-        shooterTargetRPM = ShooterConstants.MANUAL_RPM;
+        shooterTargetRPM = Shooter.MANUAL_RPM;
         turretAngle = 0;
     }
 }

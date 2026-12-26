@@ -8,8 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.constants.ControlsConstants;
-import org.firstinspires.ftc.teamcode.constants.ShooterConstants;
+import org.firstinspires.ftc.teamcode.Controls;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.utils.HubManager;
@@ -24,7 +23,7 @@ import org.firstinspires.ftc.teamcode.utils.HubManager;
 @Configurable
 @TeleOp(name = "Test: Shooter", group = "Test")
 public class ShooterTest extends OpMode {
-    public static double TARGET_RPM = ShooterConstants.MANUAL_RPM;
+    public static double TARGET_RPM = Shooter.MANUAL_RPM;
     public static boolean SHOOTER_ON = true;
 
     private HubManager hubManager;
@@ -53,7 +52,7 @@ public class ShooterTest extends OpMode {
         shooter.shootRpm = TARGET_RPM;
         shooter.update();
 
-        boolean feeding = gamepad1.right_trigger > ControlsConstants.TRIGGER_THRESHOLD;
+        boolean feeding = gamepad1.right_trigger > Controls.TRIGGER_THRESHOLD;
         intake.state = feeding ? Intake.State.SHOOT : Intake.State.OFF;
         intake.blockerOpen = feeding;
         intake.update();
