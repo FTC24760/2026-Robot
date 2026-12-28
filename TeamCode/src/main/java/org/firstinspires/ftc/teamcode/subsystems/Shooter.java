@@ -24,6 +24,8 @@ public class Shooter implements Subsystem {
     public static double kS = 0.13;
     public static double kP = 0.009;
     public static double BANG_BANG_ACTIVATION = 80;
+    // Feeding waits until actual RPM is within this much of the target. CALIBRATE.
+    public static double READY_TOLERANCE_RPM = 120;
 
     public enum State {
         ENABLED,
@@ -93,7 +95,9 @@ public class Shooter implements Subsystem {
 
     /** True when the wheel is at shooting speed, close enough to feed the next ball. */
     public boolean isAtTargetRpm() {
-        return abs(targetTicksPerSecond - actualTicksPerSecond) <= 20;
+        return state == State.ENABLED
+                && getTargetRpm() > 0
+                && abs(getActualRpm() - getTargetRpm()) < READY_TOLERANCE_RPM;
     }
 
     @Override
