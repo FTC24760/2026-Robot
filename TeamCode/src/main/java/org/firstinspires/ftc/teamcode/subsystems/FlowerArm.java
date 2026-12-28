@@ -4,7 +4,6 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.constants.IntakeConstants;
 
 /**
  * Arm that lowers to collect POLLEN from a FLOWER. Set {@link #down}, then call update()
@@ -18,7 +17,7 @@ public class FlowerArm implements Subsystem {
 
     /** Does not move the servo; it first moves on the first call to update(). */
     public FlowerArm(HardwareMap hardwareMap) {
-        servo = hardwareMap.tryGet(Servo.class, IntakeConstants.FLOWER_SERVO_NAME);
+        servo = hardwareMap.tryGet(Servo.class, Intake.FLOWER_SERVO_NAME);
     }
 
     /**
@@ -28,8 +27,8 @@ public class FlowerArm implements Subsystem {
     public void update() {
         if (servo != null) {
             servo.setPosition(down
-                    ? IntakeConstants.FLOWER_DOWN_POSITION
-                    : IntakeConstants.FLOWER_UP_POSITION);
+                    ? Intake.FLOWER_DOWN_POSITION
+                    : Intake.FLOWER_UP_POSITION);
         }
     }
 
@@ -42,11 +41,11 @@ public class FlowerArm implements Subsystem {
     public void addTelemetry(Telemetry telemetry) {
         if (servo == null) {
             telemetry.addData("Flower arm", "NO SERVO \"%s\" in the configuration",
-                    IntakeConstants.FLOWER_SERVO_NAME);
+                    Intake.FLOWER_SERVO_NAME);
             return;
         }
         telemetry.addData("Flower arm", "%s, servo at %.3f  (up %.3f, down %.3f)",
                 down ? "DOWN" : "up", servo.getPosition(),
-                IntakeConstants.FLOWER_UP_POSITION, IntakeConstants.FLOWER_DOWN_POSITION);
+                Intake.FLOWER_UP_POSITION, Intake.FLOWER_DOWN_POSITION);
     }
 }
