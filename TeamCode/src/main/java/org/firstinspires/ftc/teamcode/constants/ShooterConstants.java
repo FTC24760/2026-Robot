@@ -15,6 +15,9 @@ public class ShooterConstants {
     // Keep this on a step so the controller reads zero error when it is on target.
     public static double MANUAL_RPM = 3350;
 
+    // Feeding waits until actual RPM is within this much of the target. CALIBRATE.
+    public static double READY_TOLERANCE_RPM = 120;
+
     // Software velocity controller gains, in motor power per encoder tick/second
     // (not the hub PIDF units). Tuning order: kF, kS, kP, kD, kI, kA.
     // Feedforward power per tick/s. Tune first so steady speed holds with little PID work.
