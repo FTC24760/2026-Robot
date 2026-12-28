@@ -69,8 +69,8 @@ public class Shooter implements Subsystem {
             targetTicksPerSecond = rpmToTicksPerSecond(targetRpm, TICKS_PER_REV);
 
             power = calculate(
-                    targetTicksPerSecond,
                     actualTicksPerSecond,
+                    targetTicksPerSecond,
                     Robot.voltageScale
             );
 
