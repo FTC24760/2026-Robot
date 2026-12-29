@@ -30,12 +30,47 @@ public class Constants {
         c.frontRightName.set("rf");
         c.backLeftName.set("lb");
         c.backRightName.set("rb");
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
     });
+    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+        c.name.set("pinpoint");
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        c.xPodOffset.set(-6.848137923113005);
+        c.yPodOffset.set(-0.2972928745540108);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.globalDistanceUnit.set(DistanceUnit.INCH);
+        c.offsetUnits.set(DistanceUnit.INCH);
+    });
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.1557012497611887);
+                Controller secondaryTranslationalForward = Controller.proportional(0.05752745137274218);
+                Controller primaryTranslationalLateral = Controller.proportional(0.20566004994730316);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.07598589311778484);
 
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+
+                c.coast.set(Controller.proportionalFeedforward(0.010202670210823361));
+                c.brake.set(Controller.proportionalFeedforward(0.008672269679199856));
+
+                c.headingFeedback.set(Controller.proportional(2.2862998252104343));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04937833572813058, 0.004655243029153229));
+
+                c.linearBrakeCoefficients.set(Matrix.diag(0.34728489606179996, 0.03110562747185684));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(-0.002876987482766406, 0.0021836156262616405));
+
+                c.maxAchievableForwardVelocity.set(97.52595594394934);
+                c.maxAchievableStrafeVelocity.set(82.38465643850478);
+                c.naturalForwardDeceleration.set(28.45539601663808);
+                c.naturalStrafeDeceleration.set(342.01650632294064);
+            }
+    );
+/*
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -71,5 +106,5 @@ public class Constants {
                 c.naturalForwardDeceleration.set(50.14281829952508);
                 c.naturalStrafeDeceleration.set(73.91924142881953);
             }
-    );
+    );*/
 }

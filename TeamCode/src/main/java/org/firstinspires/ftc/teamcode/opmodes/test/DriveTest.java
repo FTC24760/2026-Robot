@@ -4,6 +4,10 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 @TeleOp(name = "Robot: Normal Mecanum Drive", group = "Robot")
 public class DriveTest extends OpMode {
 
@@ -11,6 +15,7 @@ public class DriveTest extends OpMode {
     private DcMotor frontRightDrive;
     private DcMotor backLeftDrive;
     private DcMotor backRightDrive;
+    GoBildaPinpointDriver pinpoint;
 
     @Override
     public void init() {
@@ -26,6 +31,7 @@ public class DriveTest extends OpMode {
         frontRightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         backLeftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         backRightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
     }
 
     @Override
@@ -35,8 +41,14 @@ public class DriveTest extends OpMode {
         double rotate = gamepad1.right_stick_x;
 
         drive(forward, strafe, rotate);
+        pinpoint.update();
+        Pose2D pose2D = pinpoint.getPosition();
 
+        telemetry.addData("X coordinate (IN)", pose2D.getX(DistanceUnit.INCH));
+        telemetry.addData("Y coordinate (IN)", pose2D.getY(DistanceUnit.INCH));
+        telemetry.addData("Heading angle (DEGREES)", pose2D.getHeading(AngleUnit.DEGREES));
         telemetry.update();
+
     }
 
     private void drive(double forward, double right, double rotate) {

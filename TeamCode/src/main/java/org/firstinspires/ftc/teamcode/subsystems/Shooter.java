@@ -17,11 +17,11 @@ import org.firstinspires.ftc.teamcode.Robot;
 @Configurable
 public class Shooter implements Subsystem {
     public static String MOTOR_NAME = "shooter";
-    public static DcMotorSimple.Direction direction = DcMotorSimple.Direction.REVERSE;
+    public static DcMotorSimple.Direction direction = DcMotorSimple.Direction.FORWARD;
     public static final double TICKS_PER_REV = 28.0;
     public static double MANUAL_RPM = 3350;
-    public static double kF = 0.0004;
-    public static double kS = 0.13;
+    public static double kV = 0.000385;
+    public static double kS = 0.08;
     public static double kP = 0.009;
     public static double BANG_BANG_ACTIVATION = 80;
 
@@ -75,12 +75,16 @@ public class Shooter implements Subsystem {
         }
         motor.setPower(power);
     }
-    public double calculate(double current, double target, double voltageScale) {
-        double bangBang = (target - current >= BANG_BANG_ACTIVATION)? 1 : 0;
+    public double calculate(double target, double actual, double voltageScale) {
+        if (target - actual >= BANG_BANG_ACTIVATION) {
+            return 1;
+        }
+        if (actual - target >= BANG_BANG_ACTIVATION) {
+            return -0.1;
+        }
         return voltageScale * (kS +
-                kF * target +
-                kP * (target - current) +
-                bangBang);
+                kV * target +
+                kP * (target - actual));
     }
 
     public double getTargetRpm() {
@@ -106,7 +110,7 @@ public class Shooter implements Subsystem {
         telemetry.addData("Target RPM", getTargetRpm());
         telemetry.addData("Actual RPM", "%.1f", getActualRpm());
         telemetry.addData("Shooter power", "%.3f", power);
-        telemetry.addData("Feedforward", kF);
+        telemetry.addData("Feedforward", kV);
     }
     private double getStateTargetRpm() {
         if (state == State.ENABLED) {

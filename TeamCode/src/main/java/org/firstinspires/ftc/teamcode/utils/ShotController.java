@@ -22,9 +22,6 @@ public class ShotController {
     Robot robot;
     public ShotController(Robot robot) {
         this.robot = robot;
-        shooter = robot.shooter;
-        turret = robot.turret;
-        shotSolver = robot.shotSolver;
     }
     public void update() {
         shotSolver.update();

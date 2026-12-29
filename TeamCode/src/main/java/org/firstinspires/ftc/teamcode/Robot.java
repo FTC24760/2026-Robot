@@ -31,14 +31,15 @@ public class Robot {
     public Alliance alliance = Alliance.RED;
     HubManager hubManager;
     public Drivetrain drivetrain;
-    public Intake intake;
+    public Follower follower;
+    /*public Intake intake;
     public FlowerArm flowerArm;
     public Turret turret;
     public Shooter shooter;
-    public Follower follower;
+
     List<Subsystem> subsystems;
     public ShotSolver shotSolver;
-    public ShotController shotController;
+    public ShotController shotController;*/
     Controls controls;
     public boolean tankMode = false;
     public long nowNs;
@@ -53,20 +54,10 @@ public class Robot {
         follower = Constants.create(hardwareMap);
 
         drivetrain = new Drivetrain(hardwareMap, follower);
-        intake = new Intake(hardwareMap);
-        flowerArm = new FlowerArm(hardwareMap);
-        turret = new Turret(hardwareMap);
-        shooter = new Shooter(hardwareMap);
-        subsystems = new ArrayList<>(Arrays.asList(drivetrain,
-                intake, flowerArm, turret, shooter));
-
-        shotSolver = new ShotSolver(this);
-        shotController = new ShotController(this);
 
         controls = new Controls(opMode);
     }
     public void start() {
-        shooter.state = Shooter.State.ENABLED;
     }
     public void update() {
         hubManager.clearBulkCache();
@@ -74,11 +65,6 @@ public class Robot {
         controls.update();
         runDrive();
         runResetPose();
-        runShotController();
-        runIntake();
-        runFlowerArm();
-
-        updateTelemetry();
     }
     private void updateLoopTime() {
         long now = System.nanoTime();
@@ -114,50 +100,7 @@ public class Robot {
             drivetrain.setPose(new Pose(now.x(), now.y(), heading));
         }
     }
-    private void runShotController() {
-        shotController.shootPressed = controls.shoot();
-        shotController.shooterRpmOffset = controls.shooterRPMOffset;
-        shotController.update();
-    }
-
-    // Either left trigger runs the intake roller and transfer; either left bumper runs
-    // them backwards.
-    private void runIntake() {
-        intake.state = Intake.State.OFF;
-        intake.blockerOpen = false;
-
-        if (shotController.state == ShotController.State.BLOCKER_OPEN) {
-            intake.blockerOpen = true;
-        } else if (shotController.state == ShotController.State.SHOOTING) {
-            intake.blockerOpen = true;
-            intake.state = Intake.State.SHOOT;
-        }
-        else if (controls.intake()){
-            intake.state = Intake.State.INTAKE;
-        }
-        if (controls.intakeReverse()) {
-            intake.state = Intake.State.REVERSE;
-        }
-
-        intake.update();
-    }
-    private void runFlowerArm() {
-        if (controls.flowerTogglePressed)
-            flowerArm.down = !flowerArm.down;
-        flowerArm.update();
-    }
-
-    public void updateTelemetry() {
-        shotController.addTelemetry(telemetry);
-        for (Subsystem subsystem : subsystems) {
-            subsystem.addTelemetry(telemetry);
-        }
-        telemetry.update();
-    }
-
     public void stop() {
-        for (Subsystem subsystem : subsystems) {
-            subsystem.stop();
-        }
+
     }
 }
